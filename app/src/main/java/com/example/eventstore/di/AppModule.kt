@@ -1,0 +1,24 @@
+package com.example.eventstore.di
+
+import com.example.eventstore.data.repository.EventRepositoryImpl
+import com.example.eventstore.domain.repository.EventRepository
+import com.example.eventstore.domain.usecase.GetEventsUseCase
+import com.example.eventstore.ui.viewmodel.EventViewModel
+import org.koin.androidx.viewmodel.dsl.viewModel
+import org.koin.dsl.module
+
+/**
+ * Koin Dependency Injection Module
+ * Tüm bağımlılıkları tanımlar
+ */
+val appModule = module {
+    
+    // Repository
+    single<EventRepository> { EventRepositoryImpl() }
+    
+    // Use Cases
+    single { GetEventsUseCase(get()) }
+    
+    // ViewModels
+    viewModel { EventViewModel(get()) }
+}
