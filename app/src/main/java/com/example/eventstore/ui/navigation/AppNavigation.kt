@@ -8,12 +8,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.eventstore.domain.model.UserRole
-import com.example.eventstore.ui.screen.ClubAdminScreen
 import com.example.eventstore.ui.screen.LoginScreen
+import com.example.eventstore.ui.screen.MainScreen
 import com.example.eventstore.ui.screen.RegisterScreen
 import com.example.eventstore.ui.screen.SplashScreen
-import com.example.eventstore.ui.screen.StudentHomeScreen
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
@@ -22,12 +20,12 @@ import org.koin.androidx.compose.koinViewModel
  * App Navigation
  * 
  * Uygulama navigasyonunu yönetir
- * Authentication durumuna göre ve kullanıcı rolüne göre ekranlar arası geçiş yapar
+ * Authentication durumuna göre ekranlar arası geçiş yapar
  * 
- * Rol bazlı yönlendirme:
- * - STUDENT -> StudentHomeScreen
- * - CLUB_ADMIN -> ClubAdminScreen
- * - ADMIN -> ClubAdminScreen (şimdilik, ileride ayrı admin ekranı eklenebilir)
+ * Giriş başarılı olduğunda:
+ * - Tüm kullanıcılar MainScreen'e yönlendirilir
+ * - MainScreen bottom navigation ile Home ve Profile ekranlarını içerir
+ * - Profile ekranında kullanıcı rolünü değiştirebilir
  */
 @Composable
 fun AppNavigation(
@@ -44,7 +42,7 @@ fun AppNavigation(
         composable(Screen.Splash.route) {
             SplashScreen()
             
-            // Session kontrolü yap ve rol bazlı yönlendirme yap
+            // Session kontrolü yap ve yönlendir
             LaunchedEffect(authState.isAuthenticated, authState.userId, authState.userRole) {
                 // Kısa bir delay - splash screen görünsün
                 delay(1500)
@@ -55,16 +53,8 @@ fun AppNavigation(
                 android.util.Log.d("AppNavigation", "   userRole: ${authState.userRole}")
                 
                 if (authState.isAuthenticated && authState.userId != null) {
-                    // Kullanıcı rolüne göre yönlendir
-                    val destination = when (authState.userRole) {
-                        UserRole.STUDENT -> Screen.StudentHome.route
-                        UserRole.CLUB_ADMIN -> Screen.ClubAdmin.route
-                        UserRole.ADMIN -> Screen.ClubAdmin.route // Şimdilik club admin ekranına yönlendir
-                        null -> Screen.Login.route // Rol bilgisi yoksa login'e gönder
-                    }
-                    
-                    android.util.Log.d("AppNavigation", "✅ User authenticated, navigating to: $destination")
-                    navController.navigate(destination) {
+                    android.util.Log.d("AppNavigation", "✅ User authenticated, navigating to MAIN")
+                    navController.navigate(Screen.Main.route) {
                         popUpTo(Screen.Splash.route) { inclusive = true }
                     }
                 } else {
@@ -88,20 +78,9 @@ fun AppNavigation(
                 onLoginSuccess = {
                     android.util.Log.d("AppNavigation", "🎯 onLoginSuccess callback triggered")
                     android.util.Log.d("AppNavigation", "   userRole: ${authState.userRole}")
+                    android.util.Log.d("AppNavigation", "   Navigating to: MAIN")
                     
-                    // Kullanıcı rolüne göre yönlendir
-                    val destination = when (authState.userRole) {
-                        UserRole.STUDENT -> Screen.StudentHome.route
-                        UserRole.CLUB_ADMIN -> Screen.ClubAdmin.route
-                        UserRole.ADMIN -> Screen.ClubAdmin.route
-                        null -> {
-                            android.util.Log.w("AppNavigation", "⚠️ User role is null after login!")
-                            Screen.StudentHome.route // Fallback
-                        }
-                    }
-                    
-                    android.util.Log.d("AppNavigation", "   Navigating to: $destination")
-                    navController.navigate(destination) {
+                    navController.navigate(Screen.Main.route) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
@@ -120,42 +99,18 @@ fun AppNavigation(
                 onRegisterSuccess = {
                     android.util.Log.d("AppNavigation", "🎯 onRegisterSuccess callback triggered")
                     android.util.Log.d("AppNavigation", "   userRole: ${authState.userRole}")
+                    android.util.Log.d("AppNavigation", "   Navigating to: MAIN")
                     
-                    // Kullanıcı rolüne göre yönlendir
-                    val destination = when (authState.userRole) {
-                        UserRole.STUDENT -> Screen.StudentHome.route
-                        UserRole.CLUB_ADMIN -> Screen.ClubAdmin.route
-                        UserRole.ADMIN -> Screen.ClubAdmin.route
-                        null -> {
-                            android.util.Log.w("AppNavigation", "⚠️ User role is null after registration!")
-                            Screen.StudentHome.route // Fallback
-                        }
-                    }
-                    
-                    android.util.Log.d("AppNavigation", "   Navigating to: $destination")
-                    navController.navigate(destination) {
+                    navController.navigate(Screen.Main.route) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
             )
         }
         
-        // Student Home Screen
-        composable(Screen.StudentHome.route) {
-            StudentHomeScreen(
-                authViewModel = authViewModel,
-                onLogout = {
-                    navController.navigate(Screen.Login.route) {
-                        // Tüm back stack'i temizle
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
-            )
-        }
-        
-        // Club Admin Screen
-        composable(Screen.ClubAdmin.route) {
-            ClubAdminScreen(
+        // Main Screen (Bottom Navigation ile Home ve Profile)
+        composable(Screen.Main.route) {
+            MainScreen(
                 authViewModel = authViewModel,
                 onLogout = {
                     navController.navigate(Screen.Login.route) {

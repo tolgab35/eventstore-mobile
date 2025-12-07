@@ -249,6 +249,64 @@ class AuthViewModel : ViewModel() {
     }
     
     /**
+     * Kullanıcının rolünü günceller
+     * 
+     * @param newRole Yeni rol
+     * @param managedClubId Kulüp yöneticisi olacaksa hangi kulüp (opsiyonel)
+     * @param onComplete Tamamlandığında çağrılacak callback (başarılı mı?)
+     */
+    fun updateUserRole(newRole: UserRole, managedClubId: String? = null, onComplete: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                Log.d(TAG, "🔄 Updating user role to: ${newRole.value}")
+                if (managedClubId != null) {
+                    Log.d(TAG, "   Managed Club ID: $managedClubId")
+                }
+                
+                val userId = _authState.value.userId
+                if (userId == null) {
+                    Log.e(TAG, "❌ Cannot update role: User ID is null")
+                    onComplete(false)
+                    return@launch
+                }
+                
+                // Supabase'de rolü ve managed_club_id'yi güncelle
+                supabaseClient
+                    .from(SupabaseModule.Tables.PROFILES)
+                    .update({
+                        set("role", newRole.toApiString())
+                        // Eğer club_admin oluyorsa managed_club_id'yi set et
+                        // Student oluyorsa null yap
+                        if (newRole == UserRole.CLUB_ADMIN && managedClubId != null) {
+                            set("managed_club_id", managedClubId)
+                        } else if (newRole == UserRole.STUDENT) {
+                            set("managed_club_id", null as String?)
+                        }
+                    }) {
+                        filter {
+                            eq("id", userId)
+                        }
+                    }
+                
+                Log.d(TAG, "✅ Role updated successfully in database")
+                
+                // Local state'i güncelle
+                _authState.value = _authState.value.copy(userRole = newRole)
+                Log.d(TAG, "✅ Local auth state updated")
+                
+                onComplete(true)
+                
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ Error updating user role: ${e.message}", e)
+                _authState.value = _authState.value.copy(
+                    errorMessage = "Rol güncellenirken hata oluştu: ${e.message}"
+                )
+                onComplete(false)
+            }
+        }
+    }
+    
+    /**
      * Error mesajını temizler
      */
     fun clearError() {

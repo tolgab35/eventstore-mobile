@@ -23,6 +23,11 @@ sealed class Screen(val route: String) {
     data object Register : Screen("register")
     
     /**
+     * Main Screen - Ana ekran (Bottom Navigation ile Home ve Profile)
+     */
+    data object Main : Screen("main")
+    
+    /**
      * Student Home Screen - Öğrenci ana ekranı
      */
     data object StudentHome : Screen("student_home")

@@ -4,6 +4,7 @@ import com.example.eventstore.data.repository.EventRepositoryImpl
 import com.example.eventstore.domain.repository.EventRepository
 import com.example.eventstore.domain.usecase.GetEventsUseCase
 import com.example.eventstore.ui.viewmodel.AuthViewModel
+import com.example.eventstore.ui.viewmodel.ClubViewModel
 import com.example.eventstore.ui.viewmodel.EventViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
@@ -23,4 +24,5 @@ val appModule = module {
     // ViewModels
     viewModel { EventViewModel(get()) }
     viewModel { AuthViewModel() }
+    viewModel { ClubViewModel() }
 }
