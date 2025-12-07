@@ -1,6 +1,8 @@
 package com.example.eventstore.di
 
+import com.example.eventstore.data.repository.ClubRepositoryImpl
 import com.example.eventstore.data.repository.EventRepositoryImpl
+import com.example.eventstore.domain.repository.ClubRepository
 import com.example.eventstore.domain.repository.EventRepository
 import com.example.eventstore.domain.usecase.GetEventsUseCase
 import com.example.eventstore.ui.viewmodel.AuthViewModel
@@ -17,6 +19,7 @@ val appModule = module {
     
     // Repository
     single<EventRepository> { EventRepositoryImpl() }
+    single<ClubRepository> { ClubRepositoryImpl() }
     
     // Use Cases
     single { GetEventsUseCase(get()) }
@@ -26,3 +29,4 @@ val appModule = module {
     viewModel { AuthViewModel() }
     viewModel { ClubViewModel() }
 }
+

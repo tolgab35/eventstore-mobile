@@ -1,41 +1,51 @@
 package com.example.eventstore.ui.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.eventstore.ui.viewmodel.AuthViewModel
+import coil.compose.AsyncImage
+import com.example.eventstore.domain.model.Club
+import com.example.eventstore.ui.viewmodel.ClubViewModel
 import org.koin.androidx.compose.koinViewModel
 
 /**
  * Student Home Screen
  * 
  * Öğrenci rolündeki kullanıcılar için ana ekran
- * Etkinlikleri görüntüleme, bilet satın alma gibi işlemler yapılır
+ * Kulüpleri listeler ve detay sayfasına yönlendirir
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentHomeScreen(
-    onLogout: () -> Unit,
-    authViewModel: AuthViewModel = koinViewModel()
+    onNavigateToClubDetail: (String) -> Unit,
+    clubViewModel: ClubViewModel = koinViewModel()
 ) {
-    val authState by authViewModel.authState.collectAsState()
+    val clubs by clubViewModel.clubs.collectAsState()
+    val isLoading by clubViewModel.isLoading.collectAsState()
+    val errorMessage by clubViewModel.errorMessage.collectAsState()
     
-    // Çıkış yapıldığında LOGIN'e yönlendir
-    LaunchedEffect(authState.isAuthenticated) {
-        if (!authState.isAuthenticated) {
-            android.util.Log.d("StudentHomeScreen", "⚠️ User logged out, triggering onLogout callback")
-            onLogout()
-        }
+    // İlk yüklemede kulüpleri getir
+    LaunchedEffect(Unit) {
+        clubViewModel.loadClubs()
     }
     
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Öğrenci Ana Sayfa") },
+                title = { Text("Kulüpler") },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -43,68 +53,135 @@ fun StudentHomeScreen(
             )
         }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Hoş Geldiniz, Öğrenci!",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            Text(
-                text = "Email: ${authState.userEmail ?: "N/A"}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            Text(
-                text = "Rol: ${authState.userRole?.toApiString() ?: "N/A"}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Text(
-                        text = "Öğrenci Özellikleri",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+            when {
+                isLoading -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("• Etkinlikleri görüntüle")
-                    Text("• Bilet satın al")
-                    Text("• QR kod ile giriş yap")
-                    Text("• Geçmiş etkinlikleri görüntüle")
+                }
+                
+                errorMessage != null -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = errorMessage ?: "Bir hata oluştu",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { clubViewModel.loadClubs() }) {
+                            Text("Tekrar Dene")
+                        }
+                    }
+                }
+                
+                clubs.isEmpty() -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "Henüz kulüp bulunmuyor",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+                
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(clubs) { club ->
+                            ClubCard(
+                                club = club,
+                                onClick = { onNavigateToClubDetail(club.id) }
+                            )
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Club Card Component
+ * Her kulüp için card gösterimi
+ */
+@Composable
+fun ClubCard(
+    club: Club,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Club Logo
+            if (club.logoUrl != null) {
+                AsyncImage(
+                    model = club.logoUrl,
+                    contentDescription = "${club.name} logo",
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.AccountCircle,
+                    contentDescription = "${club.name} logo",
+                    modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
             
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.width(16.dp))
             
-            Button(
-                onClick = {
-                    authViewModel.signOut()
-                    onLogout()
-                },
-                modifier = Modifier.fillMaxWidth()
+            // Club Info
+            Column(
+                modifier = Modifier.weight(1f)
             ) {
-                Text("Çıkış Yap")
+                Text(
+                    text = club.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                
+                Text(
+                    text = club.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

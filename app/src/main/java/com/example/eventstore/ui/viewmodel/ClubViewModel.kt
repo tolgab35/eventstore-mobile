@@ -27,6 +27,9 @@ class ClubViewModel : ViewModel() {
     private val _clubs = MutableStateFlow<List<Club>>(emptyList())
     val clubs: StateFlow<List<Club>> = _clubs.asStateFlow()
     
+    private val _selectedClub = MutableStateFlow<Club?>(null)
+    val selectedClub: StateFlow<Club?> = _selectedClub.asStateFlow()
+    
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
     
@@ -57,6 +60,38 @@ class ClubViewModel : ViewModel() {
             } catch (e: Exception) {
                 Log.e(TAG, "❌ Error loading clubs: ${e.message}", e)
                 _errorMessage.value = "Kulüpler yüklenirken hata oluştu: ${e.message}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+    
+    /**
+     * Belirli bir kulübü ID ile yükler
+     */
+    fun loadClubById(clubId: String) {
+        viewModelScope.launch {
+            try {
+                Log.d(TAG, "🔍 Loading club with ID: $clubId")
+                _isLoading.value = true
+                _errorMessage.value = null
+                
+                val response = supabaseClient
+                    .from(SupabaseModule.Tables.CLUBS)
+                    .select {
+                        filter {
+                            eq("id", clubId)
+                        }
+                    }
+                    .decodeSingle<ClubDto>()
+                
+                Log.d(TAG, "✅ Loaded club: ${response.name}")
+                
+                _selectedClub.value = response.toDomain()
+                
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ Error loading club: ${e.message}", e)
+                _errorMessage.value = "Kulüp yüklenirken hata oluştu: ${e.message}"
             } finally {
                 _isLoading.value = false
             }

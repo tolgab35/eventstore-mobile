@@ -47,7 +47,11 @@ fun MainScreen(
             modifier = Modifier.padding(paddingValues)
         ) {
             composable(BottomNavItem.Home.route) {
-                HomeScreen(authViewModel = authViewModel)
+                StudentHomeScreen(
+                    onNavigateToClubDetail = { clubId ->
+                        navController.navigate("club_detail/$clubId")
+                    }
+                )
             }
             
             composable(BottomNavItem.Profile.route) {
@@ -73,6 +77,16 @@ fun MainScreen(
                             }
                         }
                     },
+                    onBackPressed = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+            
+            composable("club_detail/{clubId}") { backStackEntry ->
+                val clubId = backStackEntry.arguments?.getString("clubId") ?: ""
+                ClubDetailScreen(
+                    clubId = clubId,
                     onBackPressed = {
                         navController.popBackStack()
                     }
