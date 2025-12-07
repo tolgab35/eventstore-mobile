@@ -1,0 +1,268 @@
+package com.example.eventstore.ui.viewmodel
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.eventstore.data.remote.api.SupabaseModule
+import com.example.eventstore.ui.screen.AuthState
+import com.example.eventstore.ui.screen.UserRole
+import io.github.jan.supabase.gotrue.auth
+import io.github.jan.supabase.gotrue.providers.builtin.Email
+import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Auth ViewModel
+ * 
+ * Supabase GoTrue kullanarak authentication işlemlerini yönetir
+ * - signInWith(Email): Email ile giriş
+ * - signUpWith(Email): Email ile kayıt
+ * - Kullanıcının rolünü profiles tablosundan çeker
+ */
+class AuthViewModel : ViewModel() {
+    
+    companion object {
+        private const val TAG = "AuthViewModel"
+    }
+    
+    private val _authState = MutableStateFlow(AuthState())
+    val authState: StateFlow<AuthState> = _authState.asStateFlow()
+    
+    private val supabaseClient = SupabaseModule.client
+    
+    init {
+        // Uygulama açıldığında mevcut session'ı kontrol et
+        checkCurrentSession()
+    }
+    
+    /**
+     * Mevcut session'ı kontrol eder
+     */
+    private fun checkCurrentSession() {
+        viewModelScope.launch {
+            try {
+                Log.d(TAG, "🔍 Checking current session...")
+                val session = supabaseClient.auth.currentSessionOrNull()
+                
+                if (session != null) {
+                    Log.d(TAG, "✅ Session found!")
+                    val userId = session.user?.id ?: run {
+                        Log.e(TAG, "❌ User ID is null in session")
+                        return@launch
+                    }
+                    val userEmail = session.user?.email ?: ""
+                    
+                    Log.d(TAG, "📧 User ID: $userId")
+                    Log.d(TAG, "📧 User Email: $userEmail")
+                    
+                    // Kullanıcının rolünü çek
+                    Log.d(TAG, "🔍 Fetching user role...")
+                    val role = fetchUserRole(userId)
+                    Log.d(TAG, "✅ User role: ${role.value}")
+                    
+                    _authState.value = AuthState(
+                        isAuthenticated = true,
+                        userId = userId,
+                        userEmail = userEmail,
+                        userRole = role
+                    )
+                    Log.d(TAG, "✅ Auth state updated successfully")
+                } else {
+                    Log.d(TAG, "⚠️ No session found")
+                    _authState.value = AuthState(isAuthenticated = false)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ Error checking session: ${e.message}", e)
+                // Session yoksa veya hata varsa, authenticated değil
+                _authState.value = AuthState(isAuthenticated = false)
+            }
+        }
+    }
+    
+    /**
+     * Email ile giriş yapar
+     * 
+     * @param email Kullanıcı email
+     * @param password Kullanıcı şifresi
+     */
+    fun signInWithEmail(email: String, password: String) {
+        viewModelScope.launch {
+            try {
+                Log.d(TAG, "🔐 Starting sign in for: $email")
+                _authState.value = _authState.value.copy(isLoading = true, errorMessage = null)
+                
+                // Supabase GoTrue ile giriş
+                supabaseClient.auth.signInWith(Email) {
+                    this.email = email
+                    this.password = password
+                }
+                
+                Log.d(TAG, "✅ Sign in successful")
+                
+                // Giriş başarılı, kullanıcı bilgilerini al
+                val session = supabaseClient.auth.currentSessionOrNull()
+                val userId = session?.user?.id ?: throw Exception("User ID not found")
+                val userEmail = session.user?.email ?: ""
+                
+                Log.d(TAG, "📧 User ID: $userId")
+                Log.d(TAG, "📧 User Email: $userEmail")
+                
+                // Kullanıcının rolünü profiles tablosundan çek
+                Log.d(TAG, "🔍 Fetching user role...")
+                val role = fetchUserRole(userId)
+                Log.d(TAG, "✅ User role: ${role.value}")
+                
+                _authState.value = AuthState(
+                    isLoading = false,
+                    isAuthenticated = true,
+                    userId = userId,
+                    userEmail = userEmail,
+                    userRole = role
+                )
+                
+                Log.d(TAG, "✅ Auth state updated after sign in")
+                
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ Sign in failed: ${e.message}", e)
+                _authState.value = AuthState(
+                    isLoading = false,
+                    isAuthenticated = false,
+                    errorMessage = e.message ?: "Giriş başarısız oldu"
+                )
+            }
+        }
+    }
+    
+    /**
+     * Email ile kayıt olur
+     * 
+     * @param email Kullanıcı email
+     * @param password Kullanıcı şifresi
+     * @param fullName Kullanıcının tam adı
+     */
+    fun signUpWithEmail(email: String, password: String, fullName: String) {
+        viewModelScope.launch {
+            try {
+                _authState.value = _authState.value.copy(isLoading = true, errorMessage = null)
+                
+                // Supabase GoTrue ile kayıt
+                supabaseClient.auth.signUpWith(Email) {
+                    this.email = email
+                    this.password = password
+                }
+                
+                // Kayıt başarılı, kullanıcı bilgilerini al
+                val session = supabaseClient.auth.currentSessionOrNull()
+                val userId = session?.user?.id ?: throw Exception("User ID not found")
+                val userEmail = session.user?.email ?: ""
+                
+                // Profiles tablosunu güncelle (full_name ekle)
+                // Not: Trigger otomatik olarak profile oluşturur, biz sadece full_name'i update ediyoruz
+                updateUserProfile(userId, fullName)
+                
+                // Kullanıcının rolünü çek (default: student)
+                val role = fetchUserRole(userId)
+                
+                _authState.value = AuthState(
+                    isLoading = false,
+                    isAuthenticated = true,
+                    userId = userId,
+                    userEmail = userEmail,
+                    userRole = role
+                )
+                
+            } catch (e: Exception) {
+                _authState.value = AuthState(
+                    isLoading = false,
+                    isAuthenticated = false,
+                    errorMessage = e.message ?: "Kayıt başarısız oldu"
+                )
+            }
+        }
+    }
+    
+    /**
+     * Çıkış yapar
+     */
+    fun signOut() {
+        viewModelScope.launch {
+            try {
+                supabaseClient.auth.signOut()
+                _authState.value = AuthState(isAuthenticated = false)
+            } catch (e: Exception) {
+                _authState.value = _authState.value.copy(
+                    errorMessage = e.message ?: "Çıkış başarısız oldu"
+                )
+            }
+        }
+    }
+    
+    /**
+     * Kullanıcının rolünü profiles tablosundan çeker
+     */
+    private suspend fun fetchUserRole(userId: String): UserRole {
+        return try {
+            Log.d(TAG, "🔍 Fetching role for user: $userId")
+            val response = supabaseClient
+                .from(SupabaseModule.Tables.PROFILES)
+                .select {
+                    filter {
+                        eq("id", userId)
+                    }
+                }
+                .decodeSingle<ProfileDto>()
+            
+            Log.d(TAG, "✅ Profile fetched: id=${response.id}, role=${response.role}, fullName=${response.fullName}")
+            val role = UserRole.fromString(response.role) ?: UserRole.STUDENT
+            Log.d(TAG, "✅ Parsed role: ${role.value}")
+            role
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Error fetching user role: ${e.message}", e)
+            // Hata durumunda default olarak STUDENT döndür
+            UserRole.STUDENT
+        }
+    }
+    
+    /**
+     * Kullanıcı profilini günceller (full_name)
+     */
+    private suspend fun updateUserProfile(userId: String, fullName: String) {
+        try {
+            supabaseClient
+                .from(SupabaseModule.Tables.PROFILES)
+                .update({
+                    set("full_name", fullName)
+                }) {
+                    filter {
+                        eq("id", userId)
+                    }
+                }
+        } catch (e: Exception) {
+            // Güncelleme başarısız olsa bile devam et
+            println("Profile update failed: ${e.message}")
+        }
+    }
+    
+    /**
+     * Error mesajını temizler
+     */
+    fun clearError() {
+        _authState.value = _authState.value.copy(errorMessage = null)
+    }
+}
+
+/**
+ * Profile DTO - Sadece role çekmek için
+ */
+@Serializable
+private data class ProfileDto(
+    val id: String,
+    val role: String,
+    @SerialName("full_name")
+    val fullName: String? = null
+)
