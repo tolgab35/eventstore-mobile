@@ -3,43 +3,26 @@ package com.example.eventstore.utils
 import android.graphics.Bitmap
 import android.graphics.Color
 import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.common.BitMatrix
 
-/**
- * QR Code Generator using ZXing
- * QR kod oluşturmak için yardımcı sınıf
- */
 object QRCodeGenerator {
     
-    /**
-     * Verilen text'ten QR kod bitmap'i oluşturur
-     * 
-     * @param text QR koda kodlanacak text
-     * @param size QR kodun boyutu (width ve height)
-     * @return QR kod Bitmap'i
-     */
-    fun generateQRCode(
-        text: String,
-        size: Int = 512
-    ): Bitmap? {
+    fun generateQRCode(text: String, width: Int = 512, height: Int = 512): Bitmap? {
+        val multiFormatWriter = MultiFormatWriter()
         return try {
-            val writer = QRCodeWriter()
-            val bitMatrix = writer.encode(text, BarcodeFormat.QR_CODE, size, size)
-            
-            val width = bitMatrix.width
-            val height = bitMatrix.height
+            val bitMatrix: BitMatrix = multiFormatWriter.encode(
+                text,
+                BarcodeFormat.QR_CODE,
+                width,
+                height
+            )
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
-            
             for (x in 0 until width) {
                 for (y in 0 until height) {
-                    bitmap.setPixel(
-                        x,
-                        y,
-                        if (bitMatrix[x, y]) Color.BLACK else Color.WHITE
-                    )
+                    bitmap.setPixel(x, y, if (bitMatrix[x, y]) Color.BLACK else Color.WHITE)
                 }
             }
-            
             bitmap
         } catch (e: Exception) {
             e.printStackTrace()

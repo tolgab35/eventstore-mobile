@@ -9,5 +9,9 @@ data class Ticket(
     val eventId: String,
     val userId: String,
     val isUsed: Boolean = false,
-    val purchaseDate: String? = null
+    val purchaseDate: String? = null,
+    // Joined Event Details
+    val eventTitle: String? = null,
+    val eventDate: String? = null,
+    val eventLocation: String? = null
 )

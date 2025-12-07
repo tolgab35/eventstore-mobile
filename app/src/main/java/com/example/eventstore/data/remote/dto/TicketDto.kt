@@ -1,5 +1,6 @@
 package com.example.eventstore.data.remote.dto
 
+import com.example.eventstore.domain.model.Ticket
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -23,5 +24,21 @@ data class TicketDto(
     val isUsed: Boolean = false,
     
     @SerialName("purchase_date")
-    val purchaseDate: String? = null
-)
+    val purchaseDate: String? = null,
+    
+    @SerialName("events")
+    val event: EventDto? = null
+) {
+    fun toDomain(): Ticket {
+         return Ticket(
+             id = id ?: "",
+             eventId = eventId,
+             userId = userId,
+             isUsed = isUsed,
+             purchaseDate = purchaseDate,
+             eventTitle = event?.title,
+             eventDate = event?.date,
+             eventLocation = event?.location
+         )
+    }
+}

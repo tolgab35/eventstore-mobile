@@ -28,12 +28,21 @@ import org.koin.androidx.compose.koinViewModel
  * 
  * Kulüp detay sayfası - Ürünler ve Etkinlikler sekmeli görünüm
  */
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import com.example.eventstore.ui.viewmodel.OrderViewModel
+import com.example.eventstore.ui.viewmodel.OrderEvent
+import com.example.eventstore.data.remote.dto.OrderItemDto
+import com.example.eventstore.ui.viewmodel.AuthViewModel
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClubDetailScreen(
     clubId: String,
     onBackPressed: () -> Unit,
-    viewModel: ClubDetailViewModel = koinViewModel()
+    onNavigateToPayment: (String, String, String, Double) -> Unit, // itemId, itemType, itemName, price
+    viewModel: ClubDetailViewModel = koinViewModel(),
+    authViewModel: AuthViewModel = koinViewModel()
 ) {
     val club by viewModel.club.collectAsState()
     val products by viewModel.products.collectAsState()
@@ -41,11 +50,23 @@ fun ClubDetailScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     
+    val authState by authViewModel.authState.collectAsState()
+    
     var selectedTabIndex by remember { mutableStateOf(0) }
     
     // Kulüp detayını yükle
     LaunchedEffect(clubId) {
         viewModel.loadClubDetails(clubId)
+    }
+
+    // Helper to buy product
+    fun buyProduct(product: Product) {
+        onNavigateToPayment(product.id, "product", product.name, product.price)
+    }
+
+    // Helper to buy ticket
+    fun buyTicket(event: Event) {
+        onNavigateToPayment(event.id, "event", event.title, event.ticketPrice)
     }
     
     Scaffold(
@@ -139,8 +160,8 @@ fun ClubDetailScreen(
                         
                         // Tab Content
                         when (selectedTabIndex) {
-                            0 -> ProductsTab(products = products)
-                            1 -> EventsTab(events = events)
+                            0 -> ProductsTab(products = products, onBuy = ::buyProduct)
+                            1 -> EventsTab(events = events, onBuy = ::buyTicket)
                         }
                     }
                 }
@@ -181,7 +202,7 @@ fun ClubInfoHeader(club: com.example.eventstore.domain.model.Club) {
  * Ürünler sekmesi
  */
 @Composable
-fun ProductsTab(products: List<Product>) {
+fun ProductsTab(products: List<Product>, onBuy: (Product) -> Unit) {
     if (products.isEmpty()) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -200,7 +221,7 @@ fun ProductsTab(products: List<Product>) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(products) { product ->
-                ProductCard(product = product)
+                ProductCard(product = product, onBuy = { onBuy(product) })
             }
         }
     }
@@ -211,7 +232,7 @@ fun ProductsTab(products: List<Product>) {
  * Etkinlikler sekmesi
  */
 @Composable
-fun EventsTab(events: List<Event>) {
+fun EventsTab(events: List<Event>, onBuy: (Event) -> Unit) {
     if (events.isEmpty()) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -230,7 +251,7 @@ fun EventsTab(events: List<Event>) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(events) { event ->
-                EventCard(event = event)
+                EventCard(event = event, onBuy = { onBuy(event) })
             }
         }
     }
@@ -241,7 +262,7 @@ fun EventsTab(events: List<Event>) {
  * Ürün kartı
  */
 @Composable
-fun ProductCard(product: Product) {
+fun ProductCard(product: Product, onBuy: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -306,7 +327,7 @@ fun ProductCard(product: Product) {
             
             // Buy Button
             Button(
-                onClick = { /* TODO: Satın alma işlemi */ },
+                onClick = onBuy,
                 modifier = Modifier.height(40.dp)
             ) {
                 Icon(
@@ -326,7 +347,7 @@ fun ProductCard(product: Product) {
  * Etkinlik kartı
  */
 @Composable
-fun EventCard(event: Event) {
+fun EventCard(event: Event, onBuy: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -385,7 +406,7 @@ fun EventCard(event: Event) {
                 
                 // Buy Ticket Button
                 Button(
-                    onClick = { /* TODO: Bilet alma işlemi */ }
+                    onClick = onBuy
                 ) {
                     Icon(
                         imageVector = Icons.Default.DateRange,

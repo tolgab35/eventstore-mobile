@@ -16,6 +16,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import org.koin.androidx.compose.koinViewModel
+import androidx.compose.material.icons.filled.List
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 
 /**
  * Main Screen with Bottom Navigation
@@ -30,13 +33,15 @@ fun MainScreen(
 ) {
     val navController = rememberNavController()
     
+    val authState by authViewModel.authState.collectAsState()
+
     Scaffold(
         bottomBar = {
             // ClubSelection ekranında bottom bar gösterme
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStackEntry?.destination?.route
             
-            if (currentRoute != "club_selection") {
+            if (currentRoute != "club_selection" && currentRoute?.startsWith("payment") != true) {
                 BottomNavigationBar(navController = navController)
             }
         }
@@ -54,6 +59,11 @@ fun MainScreen(
                 )
             }
             
+            composable(BottomNavItem.Tickets.route) {
+                if (authState.userId != null) {
+                    com.example.eventstore.ui.screen.PurchasesScreen(userId = authState.userId!!)
+                }
+            }
             composable(BottomNavItem.Profile.route) {
                 ProfileScreen(
                     authViewModel = authViewModel,
@@ -67,7 +77,6 @@ fun MainScreen(
             composable("club_selection") {
                 ClubSelectionScreen(
                     onClubSelected = { club ->
-                        // Kulüp seçildi, rol güncelle ve geri dön
                         authViewModel.updateUserRole(
                             newRole = com.example.eventstore.domain.model.UserRole.CLUB_ADMIN,
                             managedClubId = club.id
@@ -82,13 +91,73 @@ fun MainScreen(
                     }
                 )
             }
-            
+
             composable("club_detail/{clubId}") { backStackEntry ->
                 val clubId = backStackEntry.arguments?.getString("clubId") ?: ""
                 ClubDetailScreen(
                     clubId = clubId,
                     onBackPressed = {
                         navController.popBackStack()
+                    },
+                    onNavigateToPayment = { itemId, itemType, itemName, price ->
+                        navController.navigate("payment/$itemId/$itemType/$itemName/$price")
+                    }
+                )
+            }
+            
+            composable(
+                route = "payment/{itemId}/{itemType}/{itemName}/{price}",
+                arguments = listOf(
+                    navArgument("itemId") { type = NavType.StringType },
+                    navArgument("itemType") { type = NavType.StringType },
+                    navArgument("itemName") { type = NavType.StringType },
+                    navArgument("price") { type = NavType.FloatType } // Passing as Float for simplicity in URL
+                )
+            ) { backStackEntry ->
+                val itemId = backStackEntry.arguments?.getString("itemId") ?: ""
+                val itemType = backStackEntry.arguments?.getString("itemType") ?: ""
+                val itemName = backStackEntry.arguments?.getString("itemName") ?: ""
+                val price = backStackEntry.arguments?.getFloat("price")?.toDouble() ?: 0.0
+                
+                if (authState.userId != null) {
+                    PaymentScreen(
+                        itemId = itemId,
+                        itemType = itemType,
+                        itemName = itemName,
+                        price = price,
+                        userId = authState.userId!!,
+                        onPaymentSuccess = {
+                            navController.navigate("payment_success") {
+                                popUpTo("club_detail/{clubId}") { inclusive = false } // Keep club detail in stack or clear all?
+                                // Better: Clear payment screen from stack
+                                popUpTo("payment") { inclusive = true }
+                            }
+                        },
+                        onBackPressed = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+            }
+            
+            composable("payment_success") {
+                PaymentSuccessScreen(
+                    onNavigateToPurchases = {
+                        navController.navigate(BottomNavItem.Tickets.route) {
+                             popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onNavigateToHome = {
+                        navController.navigate(BottomNavItem.Home.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                inclusive = false 
+                            }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
@@ -103,6 +172,7 @@ fun MainScreen(
 fun BottomNavigationBar(navController: NavHostController) {
     val items = listOf(
         BottomNavItem.Home,
+        BottomNavItem.Tickets,
         BottomNavItem.Profile
     )
     
@@ -117,15 +187,10 @@ fun BottomNavigationBar(navController: NavHostController) {
                 selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
                 onClick = {
                     navController.navigate(item.route) {
-                        // Pop up to the start destination of the graph to
-                        // avoid building up a large stack of destinations
                         popUpTo(navController.graph.findStartDestination().id) {
                             saveState = true
                         }
-                        // Avoid multiple copies of the same destination when
-                        // reselecting the same item
                         launchSingleTop = true
-                        // Restore state when reselecting a previously selected item
                         restoreState = true
                     }
                 }
@@ -143,5 +208,6 @@ sealed class BottomNavItem(
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 ) {
     data object Home : BottomNavItem("home", "Ana Sayfa", Icons.Default.Home)
+    data object Tickets : BottomNavItem("my_tickets", "Aldıklarım", Icons.Default.List)
     data object Profile : BottomNavItem("profile", "Profil", Icons.Default.Person)
 }

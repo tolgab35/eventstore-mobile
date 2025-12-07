@@ -1,0 +1,269 @@
+package com.example.eventstore.ui.screen
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import coil.compose.AsyncImage
+import com.example.eventstore.domain.model.PurchasedProduct
+import com.example.eventstore.ui.viewmodel.PurchasesViewModel
+import com.example.eventstore.utils.QRCodeGenerator
+import org.koin.androidx.compose.koinViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PurchasesScreen(
+    userId: String,
+    viewModel: PurchasesViewModel = koinViewModel()
+) {
+    val tickets by viewModel.tickets.collectAsState()
+    val products by viewModel.purchasedProducts.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    
+    var selectedTabIndex by remember { mutableStateOf(0) }
+    var selectedTicket by remember { mutableStateOf<com.example.eventstore.domain.model.Ticket?>(null) }
+    
+    // Verileri her açılışta yenile
+    LaunchedEffect(Unit) {
+        viewModel.loadData(userId)
+    }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Aldıklarım", fontWeight = FontWeight.Bold) }
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            
+            TabRow(selectedTabIndex = selectedTabIndex) {
+                Tab(
+                    selected = selectedTabIndex == 0,
+                    onClick = { selectedTabIndex = 0 },
+                    text = { Text("Ürünler (${products.size})") }
+                )
+                Tab(
+                    selected = selectedTabIndex == 1,
+                    onClick = { selectedTabIndex = 1 },
+                    text = { Text("Biletler (${tickets.size})") } // Etkinlikler -> Biletler
+                )
+            }
+            
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator()
+                } else {
+                    when (selectedTabIndex) {
+                        0 -> {
+                            // Products Lists
+                             if (products.isEmpty()) {
+                                Text("Henüz satın alınmış ürün yok.")
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    items(products) { product ->
+                                        PurchasedProductItem(product)
+                                    }
+                                }
+                            }
+                        }
+                        1 -> {
+                            // Tickets List
+                             if (tickets.isEmpty()) {
+                                Text("Henüz biletiniz yok.")
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    items(tickets) { ticket ->
+                                        TicketItem(ticket = ticket, onClick = { selectedTicket = ticket })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    if (selectedTicket != null) {
+        QRCodeDialog(ticket = selectedTicket!!, onDismiss = { selectedTicket = null })
+    }
+}
+
+@Composable
+fun PurchasedProductItem(product: PurchasedProduct) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (product.imageUrl != null) {
+                AsyncImage(
+                    model = product.imageUrl,
+                    contentDescription = product.name,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.LightGray),
+                    contentAlignment = Alignment.Center
+                ) {
+                   // Placeholder if needed
+                }
+            }
+            
+            Spacer(modifier = Modifier.width(16.dp))
+            
+            Column {
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "${product.quantity} Adet • ${product.price} ₺",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                 product.purchaseDate?.let {
+                    Text(
+                        text = "Tarih: $it", // Date formatting could be improved
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    ) 
+                 }
+            }
+        }
+    }
+}
+// Existing TicketItem and QRCodeDialog from previous MyTicketsScreen can be reused or kept here.
+// Since MyTicketsScreen.kt gets overwritten, I will include them here again.
+
+@Composable
+fun TicketItem(ticket: com.example.eventstore.domain.model.Ticket, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = ticket.eventTitle ?: "Etkinlik Adı Yok",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = ticket.eventDate ?: "Tarih Yok",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                text = ticket.eventLocation ?: "Konum Yok",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (ticket.isUsed) "Kullanıldı" else "Aktif",
+                color = if (ticket.isUsed) Color.Red else Color(0xFF00C853),
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun QRCodeDialog(ticket: com.example.eventstore.domain.model.Ticket, onDismiss: () -> Unit) {
+    val qrBitmap = remember(ticket.id) {
+        QRCodeGenerator.generateQRCode(ticket.id)
+    }
+    
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White) // QR Code reads better on white
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Bilet QR Kodu",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                if (qrBitmap != null) {
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = "QR Code",
+                        modifier = Modifier.size(250.dp)
+                    )
+                } else {
+                    Text("QR Kod oluşturulamadı", color = Color.Red)
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = ticket.id,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                Button(onClick = onDismiss) {
+                    Text("Kapat")
+                }
+            }
+        }
+    }
+}

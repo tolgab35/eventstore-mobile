@@ -50,5 +50,20 @@ data class OrderItemDto(
     val price: Double,
     
     @SerialName("created_at")
-    val createdAt: String? = null
-)
+    val createdAt: String? = null,
+    
+    @SerialName("products")
+    val product: ProductDto? = null
+) {
+    fun toPurchasedProduct(): com.example.eventstore.domain.model.PurchasedProduct? {
+        if (product == null) return null
+        return com.example.eventstore.domain.model.PurchasedProduct(
+            id = product.id ?: productId ?: "",
+            name = product.name,
+            price = price,
+            imageUrl = product.imageUrl,
+            purchaseDate = createdAt,
+            quantity = quantity
+        )
+    }
+}
