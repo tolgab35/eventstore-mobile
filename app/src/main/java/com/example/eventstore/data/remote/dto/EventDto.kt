@@ -21,7 +21,7 @@ data class EventDto(
     @SerialName("description")
     val description: String,
     
-    @SerialName("date")
+    @SerialName("event_date")
     val date: String,
     
     @SerialName("location")

@@ -18,18 +18,22 @@ class EventRepositoryImpl : EventRepository {
     
     override suspend fun getEvents(): Flow<List<Event>> = flow {
         try {
+            android.util.Log.d("EventRepository", "Loading all events...")
             val events = supabase.from(SupabaseModule.Tables.EVENTS)
                 .select()
                 .decodeList<EventDto>()
             
+            android.util.Log.d("EventRepository", "Loaded ${events.size} events")
             emit(events.map { it.toDomain() })
         } catch (e: Exception) {
+            android.util.Log.e("EventRepository", "Error loading events: ${e.message}", e)
             emit(emptyList())
         }
     }
     
     override suspend fun getEventsByClubId(clubId: String): Flow<List<Event>> = flow {
         try {
+            android.util.Log.d("EventRepository", "Loading events for clubId: $clubId")
             val events = supabase.from(SupabaseModule.Tables.EVENTS)
                 .select {
                     filter {
@@ -38,8 +42,10 @@ class EventRepositoryImpl : EventRepository {
                 }
                 .decodeList<EventDto>()
             
+            android.util.Log.d("EventRepository", "Loaded ${events.size} events for club $clubId")
             emit(events.map { it.toDomain() })
         } catch (e: Exception) {
+            android.util.Log.e("EventRepository", "Error loading events for club $clubId: ${e.message}", e)
             emit(emptyList())
         }
     }
