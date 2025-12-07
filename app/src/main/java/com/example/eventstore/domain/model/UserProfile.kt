@@ -13,28 +13,23 @@ data class UserProfile(
 
 /**
  * User Role
+ * Database'deki user_role enum ile eşleşir
  */
-enum class UserRole {
-    ADMIN,
-    CLUB_ADMIN,
-    STUDENT;
+enum class UserRole(val value: String) {
+    ADMIN("admin"),
+    CLUB_ADMIN("club_admin"),
+    STUDENT("student");
     
     companion object {
-        fun fromString(value: String): UserRole {
+        fun fromString(value: String): UserRole? {
             return when (value.lowercase()) {
                 "admin" -> ADMIN
                 "club_admin" -> CLUB_ADMIN
                 "student" -> STUDENT
-                else -> STUDENT
+                else -> null
             }
         }
     }
     
-    fun toApiString(): String {
-        return when (this) {
-            ADMIN -> "admin"
-            CLUB_ADMIN -> "club_admin"
-            STUDENT -> "student"
-        }
-    }
+    fun toApiString(): String = value
 }

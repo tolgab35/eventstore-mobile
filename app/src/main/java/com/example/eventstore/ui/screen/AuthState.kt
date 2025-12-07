@@ -1,5 +1,7 @@
 package com.example.eventstore.ui.screen
 
+import com.example.eventstore.domain.model.UserRole
+
 /**
  * Authentication State
  * Kullanıcının authentication durumunu ve rolünü tutar
@@ -13,18 +15,3 @@ data class AuthState(
     val errorMessage: String? = null
 )
 
-/**
- * User Role Enum
- * Database'deki user_role enum ile eşleşir
- */
-enum class UserRole(val value: String) {
-    STUDENT("student"),
-    CLUB_ADMIN("club_admin"),
-    ADMIN("admin");
-    
-    companion object {
-        fun fromString(value: String): UserRole? {
-            return entries.find { it.value == value }
-        }
-    }
-}

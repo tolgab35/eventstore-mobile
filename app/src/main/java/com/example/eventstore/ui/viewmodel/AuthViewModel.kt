@@ -4,8 +4,8 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.eventstore.data.remote.api.SupabaseModule
+import com.example.eventstore.domain.model.UserRole
 import com.example.eventstore.ui.screen.AuthState
-import com.example.eventstore.ui.screen.UserRole
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.gotrue.providers.builtin.Email
 import io.github.jan.supabase.postgrest.from

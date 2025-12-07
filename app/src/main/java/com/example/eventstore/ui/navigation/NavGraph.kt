@@ -6,19 +6,23 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 
 /**
- * Navigation Graph
- * Uygulama navigasyonunu tanımlar
+ * Navigation Graph (Legacy - Not Currently Used)
+ * 
+ * This file is kept for reference but is not currently being used.
+ * The main navigation is handled by AppNavigation.kt
+ * 
+ * @see AppNavigation
  */
 @Composable
 fun NavGraph(
     navController: NavHostController,
-    startDestination: String = Screen.Home.route
+    startDestination: String = Screen.StudentHome.route
 ) {
     NavHost(
         navController = navController,
         startDestination = startDestination
     ) {
-        composable(Screen.Home.route) {
+        composable(Screen.StudentHome.route) {
             // TODO: Home Screen Composable
         }
         
@@ -26,24 +30,8 @@ fun NavGraph(
             // TODO: Event Detail Screen Composable
         }
         
-        composable(Screen.QRScanner.route) {
-            // TODO: QR Scanner Screen Composable
-        }
-        
-        composable(Screen.Profile.route) {
-            // TODO: Profile Screen Composable
+        composable(Screen.Events.route) {
+            // TODO: Events List Screen Composable
         }
     }
-}
-
-/**
- * Screen Routes
- */
-sealed class Screen(val route: String) {
-    object Home : Screen("home")
-    object EventDetail : Screen("event_detail/{eventId}") {
-        fun createRoute(eventId: String) = "event_detail/$eventId"
-    }
-    object QRScanner : Screen("qr_scanner")
-    object Profile : Screen("profile")
 }
