@@ -11,6 +11,8 @@ interface EventRepository {
     
     suspend fun getEvents(): Flow<List<Event>>
     
+    suspend fun getEventsByClubId(clubId: String): Flow<List<Event>>
+    
     suspend fun getEventById(id: String): Event?
     
     suspend fun createEvent(event: Event): Result<Event>
@@ -19,3 +21,4 @@ interface EventRepository {
     
     suspend fun deleteEvent(id: String): Result<Unit>
 }
+

@@ -2,11 +2,14 @@ package com.example.eventstore.di
 
 import com.example.eventstore.data.repository.ClubRepositoryImpl
 import com.example.eventstore.data.repository.EventRepositoryImpl
+import com.example.eventstore.data.repository.ProductRepositoryImpl
 import com.example.eventstore.domain.repository.ClubRepository
 import com.example.eventstore.domain.repository.EventRepository
+import com.example.eventstore.domain.repository.ProductRepository
 import com.example.eventstore.domain.usecase.GetEventsUseCase
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import com.example.eventstore.ui.viewmodel.ClubViewModel
+import com.example.eventstore.ui.viewmodel.ClubDetailViewModel
 import com.example.eventstore.ui.viewmodel.EventViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
@@ -20,6 +23,7 @@ val appModule = module {
     // Repository
     single<EventRepository> { EventRepositoryImpl() }
     single<ClubRepository> { ClubRepositoryImpl() }
+    single<ProductRepository> { ProductRepositoryImpl() }
     
     // Use Cases
     single { GetEventsUseCase(get()) }
@@ -28,5 +32,6 @@ val appModule = module {
     viewModel { EventViewModel(get()) }
     viewModel { AuthViewModel() }
     viewModel { ClubViewModel() }
+    viewModel { ClubDetailViewModel(get(), get(), get()) }
 }
 

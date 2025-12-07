@@ -28,6 +28,23 @@ class EventRepositoryImpl : EventRepository {
         }
     }
     
+    override suspend fun getEventsByClubId(clubId: String): Flow<List<Event>> = flow {
+        try {
+            val events = supabase.from(SupabaseModule.Tables.EVENTS)
+                .select {
+                    filter {
+                        eq("club_id", clubId)
+                    }
+                }
+                .decodeList<EventDto>()
+            
+            emit(events.map { it.toDomain() })
+        } catch (e: Exception) {
+            emit(emptyList())
+        }
+    }
+
+    
     override suspend fun getEventById(id: String): Event? {
         return try {
             val event = supabase.from(SupabaseModule.Tables.EVENTS)

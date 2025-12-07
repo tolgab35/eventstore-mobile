@@ -1,10 +1,13 @@
 package com.example.eventstore.ui.screen
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -12,36 +15,43 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.eventstore.ui.viewmodel.ClubViewModel
+import com.example.eventstore.domain.model.Event
+import com.example.eventstore.domain.model.Product
+import com.example.eventstore.ui.viewmodel.ClubDetailViewModel
 import org.koin.androidx.compose.koinViewModel
 
 /**
  * Club Detail Screen
  * 
- * Kulüp detay sayfası - Kulüp bilgilerini gösterir
+ * Kulüp detay sayfası - Ürünler ve Etkinlikler sekmeli görünüm
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClubDetailScreen(
     clubId: String,
     onBackPressed: () -> Unit,
-    clubViewModel: ClubViewModel = koinViewModel()
+    viewModel: ClubDetailViewModel = koinViewModel()
 ) {
-    val selectedClub by clubViewModel.selectedClub.collectAsState()
-    val isLoading by clubViewModel.isLoading.collectAsState()
-    val errorMessage by clubViewModel.errorMessage.collectAsState()
+    val club by viewModel.club.collectAsState()
+    val products by viewModel.products.collectAsState()
+    val events by viewModel.events.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
+    
+    var selectedTabIndex by remember { mutableStateOf(0) }
     
     // Kulüp detayını yükle
     LaunchedEffect(clubId) {
-        clubViewModel.loadClubById(clubId)
+        viewModel.loadClubDetails(clubId)
     }
     
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Kulüp Detayı") },
+                title = { Text(club?.name ?: "Kulüp Detayı") },
                 navigationIcon = {
                     IconButton(onClick = onBackPressed) {
                         Icon(
@@ -83,13 +93,13 @@ fun ClubDetailScreen(
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { clubViewModel.loadClubById(clubId) }) {
+                        Button(onClick = { viewModel.loadClubDetails(clubId) }) {
                             Text("Tekrar Dene")
                         }
                     }
                 }
                 
-                selectedClub == null -> {
+                club == null -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -109,7 +119,30 @@ fun ClubDetailScreen(
                 }
                 
                 else -> {
-                    ClubDetailContent(club = selectedClub!!)
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        // Club Info Header
+                        ClubInfoHeader(club = club!!)
+                        
+                        // Tab Row
+                        TabRow(selectedTabIndex = selectedTabIndex) {
+                            Tab(
+                                selected = selectedTabIndex == 0,
+                                onClick = { selectedTabIndex = 0 },
+                                text = { Text("Ürünler (${products.size})") }
+                            )
+                            Tab(
+                                selected = selectedTabIndex == 1,
+                                onClick = { selectedTabIndex = 1 },
+                                text = { Text("Etkinlikler (${events.size})") }
+                            )
+                        }
+                        
+                        // Tab Content
+                        when (selectedTabIndex) {
+                            0 -> ProductsTab(products = products)
+                            1 -> EventsTab(events = events)
+                        }
+                    }
                 }
             }
         }
@@ -117,95 +150,253 @@ fun ClubDetailScreen(
 }
 
 /**
- * Club Detail Content
- * Kulüp detay içeriği
+ * Club Info Header
+ * Kulüp bilgi başlığı
  */
 @Composable
-fun ClubDetailContent(
-    club: com.example.eventstore.domain.model.Club
-) {
-    Column(
+fun ClubInfoHeader(club: com.example.eventstore.domain.model.Club) {
+    Card(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Club Logo
-        if (club.logoUrl != null) {
-            AsyncImage(
-                model = club.logoUrl,
-                contentDescription = "${club.name} logo",
-                modifier = Modifier
-                    .size(120.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Default.AccountCircle,
-                contentDescription = "${club.name} logo",
-                modifier = Modifier.size(120.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        // Club Name
-        Text(
-            text = club.name,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
+            .fillMaxWidth()
+            .padding(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
         )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Club Description Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer
-            )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Açıklama",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = club.description,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
+            Text(
+                text = club.description,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Additional Info Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer
-            )
+    }
+}
+
+/**
+ * Products Tab
+ * Ürünler sekmesi
+ */
+@Composable
+fun ProductsTab(products: List<Product>) {
+    if (products.isEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Kulüp Bilgileri",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("• Etkinlikler")
-                Text("• Ürünler")
-                Text("• Üyeler")
-                Text("• İletişim")
+            Text(
+                text = "Henüz ürün bulunmuyor",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(products) { product ->
+                ProductCard(product = product)
             }
         }
     }
 }
+
+/**
+ * Events Tab
+ * Etkinlikler sekmesi
+ */
+@Composable
+fun EventsTab(events: List<Event>) {
+    if (events.isEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Henüz etkinlik bulunmuyor",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(events) { event ->
+                EventCard(event = event)
+            }
+        }
+    }
+}
+
+/**
+ * Product Card
+ * Ürün kartı
+ */
+@Composable
+fun ProductCard(product: Product) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Product Image
+            if (product.imageUrl != null) {
+                AsyncImage(
+                    model = product.imageUrl,
+                    contentDescription = product.name,
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ShoppingCart,
+                        contentDescription = product.name,
+                        modifier = Modifier.size(40.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.width(16.dp))
+            
+            // Product Info
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                
+                Text(
+                    text = "${product.price} ₺",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            
+            Spacer(modifier = Modifier.width(8.dp))
+            
+            // Buy Button
+            Button(
+                onClick = { /* TODO: Satın alma işlemi */ },
+                modifier = Modifier.height(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ShoppingCart,
+                    contentDescription = "Satın Al",
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Satın Al")
+            }
+        }
+    }
+}
+
+/**
+ * Event Card
+ * Etkinlik kartı
+ */
+@Composable
+fun EventCard(event: Event) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            // Event Title
+            Text(
+                text = event.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            // Event Description
+            Text(
+                text = event.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Event Details Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "📅 ${event.date}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "📍 ${event.location}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "💰 ${event.ticketPrice} ₺",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                
+                // Buy Ticket Button
+                Button(
+                    onClick = { /* TODO: Bilet alma işlemi */ }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = "Bilet Al",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Bilet Al")
+                }
+            }
+        }
+    }
+}
+
