@@ -1,37 +1,81 @@
 package com.example.eventstore.ui.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import coil.compose.AsyncImage
+import com.example.eventstore.domain.model.Product
 import com.example.eventstore.ui.viewmodel.AuthViewModel
+import com.example.eventstore.ui.viewmodel.ClubAdminViewModel
 import org.koin.androidx.compose.koinViewModel
 
 /**
  * Club Admin Screen
  * 
- * Kulüp yöneticisi rolündeki kullanıcılar için ana ekran
- * Etkinlik oluşturma, yönetme, katılımcı kontrolü gibi işlemler yapılır
+ * Kulüp yöneticisi için ana ekran.
+ * Sekmeler: Ürünlerim, Etkinliklerim, QR Okut
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClubAdminScreen(
     onLogout: () -> Unit,
-    authViewModel: AuthViewModel = koinViewModel()
+    authViewModel: AuthViewModel = koinViewModel(),
+    clubAdminViewModel: ClubAdminViewModel = koinViewModel()
 ) {
     val authState by authViewModel.authState.collectAsState()
+    val products by clubAdminViewModel.products.collectAsState()
+    val adminMessage by clubAdminViewModel.message.collectAsState()
+    val isLoading by clubAdminViewModel.isLoading.collectAsState()
     
-    // Çıkış yapıldığında LOGIN'e yönlendir
+    // Auth Check
     LaunchedEffect(authState.isAuthenticated) {
         if (!authState.isAuthenticated) {
-            android.util.Log.d("ClubAdminScreen", "⚠️ User logged out, triggering onLogout callback")
             onLogout()
         }
     }
     
+    val clubId = authState.managedClubId
+    
+    // Load data when clubId is available
+    LaunchedEffect(clubId) {
+        clubId?.let { 
+            clubAdminViewModel.loadProducts(it)
+        }
+    }
+    
+    // Tab state
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Ürünlerim", "Etkinliklerim", "QR Okut")
+    
+    // Dialog state
+    var showAddProductDialog by remember { mutableStateOf(false) }
+    
+    // Show snackbar for messages
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(adminMessage) {
+        adminMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            clubAdminViewModel.clearMessage()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -39,73 +83,237 @@ fun ClubAdminScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                ),
+                actions = {
+                    TextButton(onClick = { 
+                        authViewModel.signOut()
+                        onLogout()
+                    }) {
+                        Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
             )
-        }
+        },
+        bottomBar = {
+            NavigationBar {
+                tabs.forEachIndexed { index, title ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        label = { Text(title) },
+                        icon = {
+                            when (index) {
+                                0 -> Icon(Icons.Filled.ShoppingCart, contentDescription = null)
+                                1 -> Icon(Icons.Filled.DateRange, contentDescription = null)
+                                2 -> Icon(Icons.Filled.Search, contentDescription = null)
+                            }
+                        }
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            if (selectedTab == 0 && clubId != null) { // Only show for Products tab
+                FloatingActionButton(onClick = { showAddProductDialog = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Ürün Ekle")
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Hoş Geldiniz, Kulüp Yöneticisi!",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            Text(
-                text = "Email: ${authState.userEmail ?: "N/A"}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            Text(
-                text = "Rol: ${authState.userRole?.toApiString() ?: "N/A"}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Text(
-                        text = "Kulüp Yöneticisi Özellikleri",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("• Etkinlik oluştur ve düzenle")
-                    Text("• Bilet satışlarını yönet")
-                    Text("• QR kod ile katılımcı kontrolü")
-                    Text("• Etkinlik istatistiklerini görüntüle")
-                    Text("• Kulüp bilgilerini güncelle")
+            if (clubId == null) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Yönetilen kulüp bilgisi bulunamadı. Lütfen giriş yapın.")
+                }
+            } else {
+                when (selectedTab) {
+                    0 -> ProductsTab(products = products)
+                    1 -> EventsTab()
+                    2 -> QRScanTab()
                 }
             }
             
-            Spacer(modifier = Modifier.height(32.dp))
+            if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+        }
+    }
+    
+    if (showAddProductDialog && clubId != null) {
+        AddProductDialog(
+            onDismiss = { showAddProductDialog = false },
+            onAdd = { name, price, imageUrl ->
+                clubAdminViewModel.addProduct(clubId, name, price, imageUrl)
+                showAddProductDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+fun ProductsTab(products: List<Product>) {
+    if (products.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("Henüz ürün eklenmemiş.")
+        }
+    } else {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(products) { product ->
+                ProductAdminCard(product)
+            }
+        }
+    }
+}
+
+@Composable
+fun ProductAdminCard(product: Product) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (product.imageUrl != null) {
+                AsyncImage(
+                    model = product.imageUrl,
+                    contentDescription = product.name,
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+            }
             
-            Button(
-                onClick = {
-                    authViewModel.signOut()
-                    onLogout()
-                },
-                modifier = Modifier.fillMaxWidth()
+            Column {
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "${product.price} TL",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EventsTab() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("Etkinliklerim (Yakında)")
+    }
+}
+
+@Composable
+fun QRScanTab() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("QR Okut (Yakında)")
+    }
+}
+
+@Composable
+fun AddProductDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, Double, String?) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var priceStr by remember { mutableStateOf("") }
+    var imageUrl by remember { mutableStateOf("") }
+    var showError by remember { mutableStateOf(false) }
+    
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Çıkış Yap")
+                Text(
+                    text = "Yeni Ürün Ekle",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Ürün Adı") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                OutlinedTextField(
+                    value = priceStr,
+                    onValueChange = { priceStr = it },
+                    label = { Text("Fiyat (TL)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                OutlinedTextField(
+                    value = imageUrl,
+                    onValueChange = { imageUrl = it },
+                    label = { Text("Resim Linki (Opsiyonel)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                if (showError) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Lütfen geçerli bir isim ve fiyat giriniz.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("İptal")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = {
+                        val price = priceStr.toDoubleOrNull()
+                        if (name.isNotBlank() && price != null) {
+                            onAdd(name, price, imageUrl.takeIf { it.isNotBlank() })
+                        } else {
+                            showError = true
+                        }
+                    }) {
+                        Text("Ekle")
+                    }
+                }
             }
         }
     }

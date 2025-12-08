@@ -60,16 +60,18 @@ class AuthViewModel : ViewModel() {
                     Log.d(TAG, "📧 User ID: $userId")
                     Log.d(TAG, "📧 User Email: $userEmail")
                     
-                    // Kullanıcının rolünü çek
-                    Log.d(TAG, "🔍 Fetching user role...")
-                    val role = fetchUserRole(userId)
+                    // Kullanıcının profilini çek
+                    Log.d(TAG, "🔍 Fetching user profile...")
+                    val profile = fetchUserProfile(userId)
+                    val role = UserRole.fromString(profile?.role ?: "") ?: UserRole.STUDENT
                     Log.d(TAG, "✅ User role: ${role.value}")
                     
                     _authState.value = AuthState(
                         isAuthenticated = true,
                         userId = userId,
                         userEmail = userEmail,
-                        userRole = role
+                        userRole = role,
+                        managedClubId = profile?.managedClubId
                     )
                     Log.d(TAG, "✅ Auth state updated successfully")
                 } else {
@@ -112,9 +114,10 @@ class AuthViewModel : ViewModel() {
                 Log.d(TAG, "📧 User ID: $userId")
                 Log.d(TAG, "📧 User Email: $userEmail")
                 
-                // Kullanıcının rolünü profiles tablosundan çek
-                Log.d(TAG, "🔍 Fetching user role...")
-                val role = fetchUserRole(userId)
+                // Kullanıcının profilini çek
+                Log.d(TAG, "🔍 Fetching user profile...")
+                val profile = fetchUserProfile(userId)
+                val role = UserRole.fromString(profile?.role ?: "") ?: UserRole.STUDENT
                 Log.d(TAG, "✅ User role: ${role.value}")
                 
                 _authState.value = AuthState(
@@ -122,7 +125,8 @@ class AuthViewModel : ViewModel() {
                     isAuthenticated = true,
                     userId = userId,
                     userEmail = userEmail,
-                    userRole = role
+                    userRole = role,
+                    managedClubId = profile?.managedClubId
                 )
                 
                 Log.d(TAG, "✅ Auth state updated after sign in")
@@ -165,15 +169,17 @@ class AuthViewModel : ViewModel() {
                 // Not: Trigger otomatik olarak profile oluşturur, biz sadece full_name'i update ediyoruz
                 updateUserProfile(userId, fullName)
                 
-                // Kullanıcının rolünü çek (default: student)
-                val role = fetchUserRole(userId)
+                // Kullanıcının profilini çek (default: student)
+                val profile = fetchUserProfile(userId)
+                val role = UserRole.fromString(profile?.role ?: "") ?: UserRole.STUDENT
                 
                 _authState.value = AuthState(
                     isLoading = false,
                     isAuthenticated = true,
                     userId = userId,
                     userEmail = userEmail,
-                    userRole = role
+                    userRole = role,
+                    managedClubId = profile?.managedClubId
                 )
                 
             } catch (e: Exception) {
@@ -203,11 +209,11 @@ class AuthViewModel : ViewModel() {
     }
     
     /**
-     * Kullanıcının rolünü profiles tablosundan çeker
+     * Kullanıcının profilini profiles tablosundan çeker
      */
-    private suspend fun fetchUserRole(userId: String): UserRole {
+    private suspend fun fetchUserProfile(userId: String): ProfileDto? {
         return try {
-            Log.d(TAG, "🔍 Fetching role for user: $userId")
+            Log.d(TAG, "🔍 Fetching profile for user: $userId")
             val response = supabaseClient
                 .from(SupabaseModule.Tables.PROFILES)
                 .select {
@@ -217,14 +223,11 @@ class AuthViewModel : ViewModel() {
                 }
                 .decodeSingle<ProfileDto>()
             
-            Log.d(TAG, "✅ Profile fetched: id=${response.id}, role=${response.role}, fullName=${response.fullName}")
-            val role = UserRole.fromString(response.role) ?: UserRole.STUDENT
-            Log.d(TAG, "✅ Parsed role: ${role.value}")
-            role
+            Log.d(TAG, "✅ Profile fetched: id=${response.id}, role=${response.role}, managedClubId=${response.managedClubId}")
+            response
         } catch (e: Exception) {
-            Log.e(TAG, "❌ Error fetching user role: ${e.message}", e)
-            // Hata durumunda default olarak STUDENT döndür
-            UserRole.STUDENT
+            Log.e(TAG, "❌ Error fetching user profile: ${e.message}", e)
+            null
         }
     }
     
@@ -322,5 +325,7 @@ private data class ProfileDto(
     val id: String,
     val role: String,
     @SerialName("full_name")
-    val fullName: String? = null
+    val fullName: String? = null,
+    @SerialName("managed_club_id")
+    val managedClubId: String? = null
 )

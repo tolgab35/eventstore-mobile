@@ -106,7 +106,7 @@ class ProductRepositoryImpl : ProductRepository {
     )
     
     private fun Product.toDto() = ProductDto(
-        id = id,
+        id = if (id.isEmpty()) null else id,
         clubId = clubId,
         name = name,
         price = price,

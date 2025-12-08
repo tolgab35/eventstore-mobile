@@ -53,9 +53,20 @@ fun AppNavigation(
                 android.util.Log.d("AppNavigation", "   userRole: ${authState.userRole}")
                 
                 if (authState.isAuthenticated && authState.userId != null) {
-                    android.util.Log.d("AppNavigation", "✅ User authenticated, navigating to MAIN")
-                    navController.navigate(Screen.Main.route) {
-                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    android.util.Log.d("AppNavigation", "✅ User authenticated, checking role: ${authState.userRole}")
+                    
+                    if (authState.userRole == com.example.eventstore.domain.model.UserRole.CLUB_ADMIN) {
+                        navController.navigate(Screen.ClubAdmin.route) {
+                           popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    } else if (authState.userRole == com.example.eventstore.domain.model.UserRole.ADMIN) {
+                        navController.navigate(Screen.Admin.route) {
+                           popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    } else {
+                        navController.navigate(Screen.Main.route) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
                     }
                 } else {
                     android.util.Log.d("AppNavigation", "⚠️ User not authenticated, navigating to LOGIN")
@@ -78,10 +89,21 @@ fun AppNavigation(
                 onLoginSuccess = {
                     android.util.Log.d("AppNavigation", "🎯 onLoginSuccess callback triggered")
                     android.util.Log.d("AppNavigation", "   userRole: ${authState.userRole}")
-                    android.util.Log.d("AppNavigation", "   Navigating to: MAIN")
-                    
-                    navController.navigate(Screen.Main.route) {
-                        popUpTo(0) { inclusive = true }
+                    if (authState.userRole == com.example.eventstore.domain.model.UserRole.CLUB_ADMIN) {
+                        android.util.Log.d("AppNavigation", "   Navigating to: CLUB_ADMIN")
+                        navController.navigate(Screen.ClubAdmin.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    } else if (authState.userRole == com.example.eventstore.domain.model.UserRole.ADMIN) {
+                        android.util.Log.d("AppNavigation", "   Navigating to: ADMIN")
+                        navController.navigate(Screen.Admin.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    } else {
+                        android.util.Log.d("AppNavigation", "   Navigating to: MAIN")
+                        navController.navigate(Screen.Main.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -99,10 +121,21 @@ fun AppNavigation(
                 onRegisterSuccess = {
                     android.util.Log.d("AppNavigation", "🎯 onRegisterSuccess callback triggered")
                     android.util.Log.d("AppNavigation", "   userRole: ${authState.userRole}")
-                    android.util.Log.d("AppNavigation", "   Navigating to: MAIN")
-                    
-                    navController.navigate(Screen.Main.route) {
-                        popUpTo(0) { inclusive = true }
+                    if (authState.userRole == com.example.eventstore.domain.model.UserRole.CLUB_ADMIN) {
+                        android.util.Log.d("AppNavigation", "   Navigating to: CLUB_ADMIN")
+                        navController.navigate(Screen.ClubAdmin.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    } else if (authState.userRole == com.example.eventstore.domain.model.UserRole.ADMIN) {
+                        android.util.Log.d("AppNavigation", "   Navigating to: ADMIN")
+                        navController.navigate(Screen.Admin.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    } else {
+                        android.util.Log.d("AppNavigation", "   Navigating to: MAIN")
+                        navController.navigate(Screen.Main.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -117,6 +150,34 @@ fun AppNavigation(
                         // Tüm back stack'i temizle
                         popUpTo(0) { inclusive = true }
                     }
+                }
+            )
+        }
+
+        
+        // Club Admin Screen
+        composable(Screen.ClubAdmin.route) {
+            com.example.eventstore.ui.screen.ClubAdminScreen(
+                authViewModel = authViewModel, 
+                onLogout = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
+        }
+        
+        // Admin Screen
+        composable(Screen.Admin.route) {
+            com.example.eventstore.ui.screen.AdminScreen(
+                authViewModel = authViewModel,
+                onLogout = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onNavigateToClubDetail = { clubId ->
+                    navController.navigate("club_detail/$clubId")
                 }
             )
         }

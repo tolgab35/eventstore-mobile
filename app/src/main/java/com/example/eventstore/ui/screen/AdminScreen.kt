@@ -1,0 +1,238 @@
+package com.example.eventstore.ui.screen
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.eventstore.domain.model.Club
+import com.example.eventstore.domain.model.UserProfile
+import com.example.eventstore.domain.model.UserRole
+import com.example.eventstore.ui.viewmodel.AdminViewModel
+import com.example.eventstore.ui.viewmodel.AuthViewModel
+import org.koin.androidx.compose.koinViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AdminScreen(
+    onLogout: () -> Unit,
+    onNavigateToClubDetail: (String) -> Unit,
+    authViewModel: AuthViewModel = koinViewModel(),
+    adminViewModel: AdminViewModel = koinViewModel()
+) {
+    val authState by authViewModel.authState.collectAsState()
+    val clubs by adminViewModel.clubs.collectAsState()
+    val users by adminViewModel.users.collectAsState()
+    val message by adminViewModel.message.collectAsState()
+    val isLoading by adminViewModel.isLoading.collectAsState()
+
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Kulüpler", "Kulüp Ekle", "Üyeler")
+    
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(message) {
+        message?.let {
+            snackbarHostState.showSnackbar(it)
+            adminViewModel.clearMessage()
+        }
+    }
+
+    LaunchedEffect(authState.isAuthenticated) {
+        if (!authState.isAuthenticated) {
+            onLogout()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Sistem Yönetimi") },
+                actions = {
+                    TextButton(onClick = { 
+                        authViewModel.signOut()
+                        onLogout()
+                    }) {
+                        Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                tabs.forEachIndexed { index, title ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        label = { Text(title) },
+                        icon = {
+                            when (index) {
+                                0 -> Icon(Icons.Filled.Home, contentDescription = null)
+                                1 -> Icon(Icons.Filled.Add, contentDescription = null)
+                                2 -> Icon(Icons.Filled.Person, contentDescription = null)
+                            }
+                        }
+                    )
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when (selectedTab) {
+                0 -> ClubsListTab(
+                    clubs = clubs,
+                    onItemClick = onNavigateToClubDetail,
+                    onDeleteClick = { adminViewModel.deleteClub(it) }
+                )
+                1 -> AddClubTab(
+                    onAddClub = { name, desc, logo ->
+                        adminViewModel.addClub(name, desc, logo)
+                        selectedTab = 0 // Listeye dön
+                    }
+                )
+                2 -> UsersListTab(users = users)
+            }
+
+            if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+        }
+    }
+}
+
+@Composable
+fun ClubsListTab(
+    clubs: List<Club>,
+    onItemClick: (String) -> Unit,
+    onDeleteClick: (String) -> Unit
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(clubs) { club ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onItemClick(club.id) },
+                elevation = CardDefaults.cardElevation(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = club.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(text = club.description ?: "", style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                    }
+                    IconButton(onClick = { onDeleteClick(club.id) }) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Sil", tint = Color.Red)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AddClubTab(onAddClub: (String, String, String?) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var logoUrl by remember { mutableStateOf("") }
+    
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Yeni Kulüp Ekle", style = MaterialTheme.typography.headlineMedium)
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Kulüp Adı") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        OutlinedTextField(
+            value = description,
+            onValueChange = { description = it },
+            label = { Text("Açıklama") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        OutlinedTextField(
+            value = logoUrl,
+            onValueChange = { logoUrl = it },
+            label = { Text("Logo URL (Opsiyonel)") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        Button(
+            onClick = {
+                if (name.isNotBlank()) {
+                    onAddClub(name, description, logoUrl.takeIf { it.isNotBlank() })
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Kulübü Oluştur")
+        }
+    }
+}
+
+@Composable
+fun UsersListTab(users: List<UserProfile>) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(users) { user ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(2.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text(text = user.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(text = "Rol: ${user.role.name}", style = MaterialTheme.typography.bodyMedium)
+                    if (user.managedClubId != null) {
+                        Text(text = "Yönettiği Kulüp ID: ${user.managedClubId}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(text = "ID: ${user.id}", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                }
+            }
+        }
+    }
+}
