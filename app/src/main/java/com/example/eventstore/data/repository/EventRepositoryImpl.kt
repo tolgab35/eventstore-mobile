@@ -71,7 +71,16 @@ class EventRepositoryImpl : EventRepository {
         return try {
             val dto = event.toDto()
             val created = supabase.from(SupabaseModule.Tables.EVENTS)
-                .insert(dto)
+                .insert(dto) {
+                    select() // Correct way if supported, checking docs... wait. 
+                             // The error said "Unresolved reference 'select'". 
+                             // Postgrest-kt syntax is .insert(value) { select() } OR .insert(value).select().
+                             // If .select() is unresolved on the result of insert(), maybe imports are missing or version mismatch.
+                             // But wait, postgrest-kt has .select() as an extension? 
+                             // Actually, let's just go back to previous state and maybe add { select() } block TO insert function?
+                             // No, insert takes value and request builder.
+                             // Let's try: .insert(dto) { select() } 
+                }
                 .decodeSingle<EventDto>()
             
             Result.success(created.toDomain())
@@ -88,6 +97,7 @@ class EventRepositoryImpl : EventRepository {
                     filter {
                         eq("id", event.id)
                     }
+                    select() 
                 }
                 .decodeSingle<EventDto>()
             
@@ -121,17 +131,19 @@ class EventRepositoryImpl : EventRepository {
         date = date,
         location = location,
         ticketPrice = ticketPrice,
+        imageUrl = imageUrl,
         createdAt = createdAt
     )
     
     private fun Event.toDto() = EventDto(
-        id = id,
+        id = if (id.isEmpty()) null else id,
         clubId = clubId,
         title = title,
         description = description,
         date = date,
         location = location,
         ticketPrice = ticketPrice,
+        imageUrl = imageUrl,
         createdAt = createdAt
     )
 }

@@ -21,9 +21,33 @@ object ImageUploader {
      * @param fileName Dosya adı
      * @return Yüklenen resmin public URL'i
      */
+    /**
+     * Resmi Supabase Storage'a yükler
+     * 
+     * @param bucketName Storage bucket adı
+     * @param file Yüklenecek dosya
+     * @param fileName Dosya adı
+     * @return Yüklenen resmin public URL'i
+     */
     suspend fun uploadImage(
         bucketName: String,
         file: File,
+        fileName: String
+    ): Result<String> {
+        return uploadImage(bucketName, file.readBytes(), fileName)
+    }
+
+    /**
+     * Resmi Supabase Storage'a yükler (ByteArray)
+     *
+     * @param bucketName Storage bucket adı
+     * @param data Resim verisi (ByteArray)
+     * @param fileName Dosya adı
+     * @return Yüklenen resmin public URL'i
+     */
+    suspend fun uploadImage(
+        bucketName: String,
+        data: ByteArray,
         fileName: String
     ): Result<String> {
         return try {
@@ -32,7 +56,7 @@ object ImageUploader {
             // Dosyayı yükle
             bucket.upload(
                 path = fileName,
-                data = file.readBytes()
+                data = data
             )
             
             // Public URL'i al

@@ -28,6 +28,17 @@ import androidx.compose.material.icons.filled.LocationOn
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import com.example.eventstore.ui.viewmodel.ClubAdminViewModel
 import org.koin.androidx.compose.koinViewModel
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+
+
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.BitmapFactory
 
 /**
  * Club Admin Screen
@@ -47,6 +58,7 @@ fun ClubAdminScreen(
     val events by clubAdminViewModel.events.collectAsState()
     val adminMessage by clubAdminViewModel.message.collectAsState()
     val isLoading by clubAdminViewModel.isLoading.collectAsState()
+    val clubName by clubAdminViewModel.clubName.collectAsState()
     
     // Auth Check
     LaunchedEffect(authState.isAuthenticated) {
@@ -62,6 +74,7 @@ fun ClubAdminScreen(
         clubId?.let { 
             clubAdminViewModel.loadProducts(it)
             clubAdminViewModel.loadEvents(it)
+            clubAdminViewModel.loadClubName(it)
         }
     }
     
@@ -85,7 +98,7 @@ fun ClubAdminScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Kulüp Yönetimi") },
+                title = { Text(if (clubName.isNotEmpty()) clubName else "Kulüp Yönetimi") },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -159,8 +172,8 @@ fun ClubAdminScreen(
     if (showAddProductDialog && clubId != null) {
         AddProductDialog(
             onDismiss = { showAddProductDialog = false },
-            onAdd = { name, price, imageUrl ->
-                clubAdminViewModel.addProduct(clubId, name, price, imageUrl)
+            onAdd = { name, price, imageBytes ->
+                clubAdminViewModel.addProduct(clubId, name, price, imageBytes)
                 showAddProductDialog = false
             }
         )
@@ -169,8 +182,8 @@ fun ClubAdminScreen(
     if (showAddEventDialog && clubId != null) {
         AddEventDialog(
             onDismiss = { showAddEventDialog = false },
-            onAdd = { title, description, date, location, price ->
-                clubAdminViewModel.addEvent(clubId, title, description, date, location, price)
+            onAdd = { title, description, date, location, price, imageBytes ->
+                clubAdminViewModel.addEvent(clubId, title, description, date, location, price, imageBytes)
                 showAddEventDialog = false
             }
         )
@@ -264,6 +277,18 @@ fun EventAdminCard(event: Event) {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
+            if (event.imageUrl != null) {
+                AsyncImage(
+                    model = event.imageUrl,
+                    contentDescription = event.title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
             Text(
                 text = event.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -299,14 +324,20 @@ fun EventAdminCard(event: Event) {
 @Composable
 fun AddEventDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, String, String, String, Double) -> Unit
+    onAdd: (String, String, String, String, Double, ByteArray?) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var priceStr by remember { mutableStateOf("") }
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
     var showError by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(contract = ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        imageUri = uri
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -327,6 +358,34 @@ fun AddEventDialog(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    // Image Picker
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                            .clickable {
+                                launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (imageUri != null) {
+                            AsyncImage(
+                                model = imageUri,
+                                contentDescription = "Seçilen Resim",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Resim Seç (Opsiyonel)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
 
                     OutlinedTextField(
@@ -373,7 +432,7 @@ fun AddEventDialog(
                     if (showError) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Lütfen tüm alanları doldurunuz.",
+                            text = "Lütfen tüm zorunlu alanları doldurunuz.",
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -392,7 +451,10 @@ fun AddEventDialog(
                         Button(onClick = {
                             val price = priceStr.toDoubleOrNull()
                             if (title.isNotBlank() && price != null && date.isNotBlank()) {
-                                onAdd(title, description, date, location, price)
+                                val imageBytes = imageUri?.let { uri ->
+                                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                }
+                                onAdd(title, description, date, location, price, imageBytes)
                             } else {
                                 showError = true
                             }
@@ -416,12 +478,17 @@ fun QRScanTab() {
 @Composable
 fun AddProductDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, Double, String?) -> Unit
+    onAdd: (String, Double, ByteArray?) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var priceStr by remember { mutableStateOf("") }
-    var imageUrl by remember { mutableStateOf("") }
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
     var showError by remember { mutableStateOf(false) }
+    
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(contract = ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        imageUri = uri
+    }
     
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -443,6 +510,34 @@ fun AddProductDialog(
                 )
                 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                // Image Picker
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                        .clickable {
+                            launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (imageUri != null) {
+                        AsyncImage(
+                            model = imageUri,
+                            contentDescription = "Seçilen Resim",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Resim Seç (Opsiyonel)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
                 
                 OutlinedTextField(
                     value = name,
@@ -458,15 +553,6 @@ fun AddProductDialog(
                     onValueChange = { priceStr = it },
                     label = { Text("Fiyat (TL)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                OutlinedTextField(
-                    value = imageUrl,
-                    onValueChange = { imageUrl = it },
-                    label = { Text("Resim Linki (Opsiyonel)") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 
@@ -492,7 +578,10 @@ fun AddProductDialog(
                     Button(onClick = {
                         val price = priceStr.toDoubleOrNull()
                         if (name.isNotBlank() && price != null) {
-                            onAdd(name, price, imageUrl.takeIf { it.isNotBlank() })
+                            val imageBytes = imageUri?.let { uri ->
+                                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            }
+                            onAdd(name, price, imageBytes)
                         } else {
                             showError = true
                         }

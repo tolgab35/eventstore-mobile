@@ -29,6 +29,9 @@ data class EventDto(
     
     @SerialName("ticket_price")
     val ticketPrice: Double,
+
+    @SerialName("image_url")
+    val imageUrl: String? = null,
     
     @SerialName("created_at")
     val createdAt: String? = null

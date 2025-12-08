@@ -11,6 +11,7 @@ data class Event(
     val date: String,
     val location: String,
     val ticketPrice: Double,
+    val imageUrl: String? = null,
     val createdAt: String? = null
 )
 

@@ -53,7 +53,9 @@ class ProductRepositoryImpl : ProductRepository {
         return try {
             val dto = product.toDto()
             val created = supabase.from(SupabaseModule.Tables.PRODUCTS)
-                .insert(dto)
+                .insert(dto) {
+                    select()
+                }
                 .decodeSingle<ProductDto>()
             
             Result.success(created.toDomain())
@@ -70,6 +72,7 @@ class ProductRepositoryImpl : ProductRepository {
                     filter {
                         eq("id", product.id)
                     }
+                    select()
                 }
                 .decodeSingle<ProductDto>()
             
