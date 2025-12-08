@@ -48,7 +48,7 @@ val appModule = module {
     viewModel { ClubDetailViewModel(get(), get(), get()) }
     viewModel { OrderViewModel(get()) }
     viewModel { PurchasesViewModel(get(), get()) }
-    viewModel { ClubAdminViewModel(get()) }
+    viewModel { ClubAdminViewModel(get(), get()) }
     viewModel { AdminViewModel(get(), get()) }
     
     single<UserRepository> { UserRepositoryImpl() }
