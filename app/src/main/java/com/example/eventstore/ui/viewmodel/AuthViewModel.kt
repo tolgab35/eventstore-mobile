@@ -71,6 +71,7 @@ class AuthViewModel : ViewModel() {
                         userId = userId,
                         userEmail = userEmail,
                         userRole = role,
+                        userFullName = profile?.fullName,
                         managedClubId = profile?.managedClubId
                     )
                     Log.d(TAG, "✅ Auth state updated successfully")
@@ -126,6 +127,7 @@ class AuthViewModel : ViewModel() {
                     userId = userId,
                     userEmail = userEmail,
                     userRole = role,
+                    userFullName = profile?.fullName,
                     managedClubId = profile?.managedClubId
                 )
                 
@@ -179,6 +181,7 @@ class AuthViewModel : ViewModel() {
                     userId = userId,
                     userEmail = userEmail,
                     userRole = role,
+                    userFullName = fullName,
                     managedClubId = profile?.managedClubId
                 )
                 

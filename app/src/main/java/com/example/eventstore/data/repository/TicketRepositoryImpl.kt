@@ -29,4 +29,37 @@ class TicketRepositoryImpl : TicketRepository {
             emit(emptyList()) // Emit empty list on error for now
         }
     }
+
+    override suspend fun getTicketById(ticketId: String): Ticket? {
+        return try {
+            val ticket = supabase.from(SupabaseModule.Tables.TICKETS)
+                .select(columns = Columns.raw("*, events(*)")) {
+                    filter {
+                        eq("id", ticketId)
+                    }
+                }
+                .decodeSingleOrNull<TicketDto>()
+            
+            ticket?.toDomain()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    override suspend fun markTicketAsUsed(ticketId: String): Result<Unit> {
+        return try {
+            supabase.from(SupabaseModule.Tables.TICKETS)
+                .update({
+                    set("is_used", true)
+                }) {
+                    filter {
+                        eq("id", ticketId)
+                    }
+                }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

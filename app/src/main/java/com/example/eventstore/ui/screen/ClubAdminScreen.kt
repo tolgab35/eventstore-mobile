@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -93,6 +94,11 @@ fun ClubAdminScreen(
     var showAddProductDialog by remember { mutableStateOf(false) }
     var showAddEventDialog by remember { mutableStateOf(false) }
     
+    // Delete Confirmation State
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var deleteAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var deleteConfirmationMessage by remember { mutableStateOf("") }
+    
     // Show snackbar for messages
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(adminMessage) {
@@ -164,9 +170,23 @@ fun ClubAdminScreen(
                 }
             } else {
                 when (selectedTab) {
-                    0 -> ProductsTab(products = products)
-                    1 -> EventsTab(events = events)
-                    2 -> QRScanTab()
+                    0 -> ProductsTab(
+                        products = products,
+                        onDelete = { productId -> 
+                            deleteAction = { clubAdminViewModel.deleteProduct(clubId, productId) }
+                            deleteConfirmationMessage = "Bu ürünü silmek istediğinize emin misiniz?"
+                            showDeleteDialog = true
+                        }
+                    )
+                    1 -> EventsTab(
+                        events = events,
+                        onDelete = { eventId -> 
+                            deleteAction = { clubAdminViewModel.deleteEvent(clubId, eventId) }
+                            deleteConfirmationMessage = "Bu etkinliği silmek istediğinize emin misiniz?"
+                            showDeleteDialog = true
+                        }
+                    )
+                    2 -> QRScanTab(clubId, clubAdminViewModel)
                 }
             }
             
@@ -176,6 +196,29 @@ fun ClubAdminScreen(
         }
     }
     
+
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Silme Onayı") },
+            text = { Text(deleteConfirmationMessage) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteAction?.invoke()
+                    showDeleteDialog = false
+                }) {
+                    Text("Sil", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("İptal")
+                }
+            }
+        )
+    }
+
     if (showAddProductDialog && clubId != null) {
         AddProductDialog(
             onDismiss = { showAddProductDialog = false },
@@ -198,7 +241,7 @@ fun ClubAdminScreen(
 }
 
 @Composable
-fun ProductsTab(products: List<Product>) {
+fun ProductsTab(products: List<Product>, onDelete: (String) -> Unit) {
     if (products.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Henüz ürün eklenmemiş.")
@@ -209,14 +252,14 @@ fun ProductsTab(products: List<Product>) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(products) { product ->
-                ProductAdminCard(product)
+                ProductAdminCard(product, onDelete = { onDelete(product.id) })
             }
         }
     }
 }
 
 @Composable
-fun ProductAdminCard(product: Product) {
+fun ProductAdminCard(product: Product, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -251,12 +294,20 @@ fun ProductAdminCard(product: Product) {
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+            Spacer(modifier = Modifier.weight(1f))
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Sil",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }
 
 @Composable
-fun EventsTab(events: List<Event>) {
+fun EventsTab(events: List<Event>, onDelete: (String) -> Unit) {
     if (events.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Henüz etkinlik oluşturulmamış.")
@@ -267,14 +318,14 @@ fun EventsTab(events: List<Event>) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(events) { event ->
-                EventAdminCard(event)
+                EventAdminCard(event, onDelete = { onDelete(event.id) })
             }
         }
     }
 }
 
 @Composable
-fun EventAdminCard(event: Event) {
+fun EventAdminCard(event: Event, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -296,11 +347,25 @@ fun EventAdminCard(event: Event) {
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
-            Text(
-                text = event.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = event.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = "Sil",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = event.description,
@@ -528,10 +593,11 @@ fun AddEventDialog(
 }
 
 @Composable
-fun QRScanTab() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("QR Okut (Yakında)")
-    }
+fun QRScanTab(clubId: String, viewModel: ClubAdminViewModel) {
+    QRScanScreen(
+        clubId = clubId,
+        viewModel = viewModel
+    )
 }
 
 @Composable

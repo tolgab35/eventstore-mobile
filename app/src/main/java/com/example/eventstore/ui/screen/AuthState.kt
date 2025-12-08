@@ -12,6 +12,7 @@ data class AuthState(
     val userId: String? = null,
     val userEmail: String? = null,
     val userRole: UserRole? = null,
+    val userFullName: String? = null,
     val managedClubId: String? = null,
     val errorMessage: String? = null
 )

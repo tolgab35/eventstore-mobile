@@ -37,6 +37,7 @@ data class TicketDto(
              isUsed = isUsed,
              purchaseDate = purchaseDate,
              eventTitle = event?.title,
+             eventClubId = event?.clubId,
              eventDate = event?.date,
              eventLocation = event?.location
          )

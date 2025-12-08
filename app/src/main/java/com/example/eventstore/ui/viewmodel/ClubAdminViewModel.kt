@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import com.example.eventstore.domain.model.Event
 import com.example.eventstore.domain.repository.EventRepository
 import com.example.eventstore.domain.repository.ClubRepository
+import com.example.eventstore.domain.repository.TicketRepository
 import com.example.eventstore.utils.ImageUploader
 import com.example.eventstore.data.remote.api.SupabaseModule
 import java.util.UUID
@@ -19,7 +20,8 @@ import java.util.UUID
 class ClubAdminViewModel(
     private val productRepository: ProductRepository,
     private val eventRepository: EventRepository,
-    private val clubRepository: ClubRepository
+    private val clubRepository: ClubRepository,
+    private val ticketRepository: TicketRepository
 ) : ViewModel() {
 
     private val _products = MutableStateFlow<List<Product>>(emptyList())
@@ -33,6 +35,10 @@ class ClubAdminViewModel(
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+    
+    // QR Scan Result Message with Type (Success/Error)
+    private val _scanResult = MutableStateFlow<ScanResult?>(null)
+    val scanResult: StateFlow<ScanResult?> = _scanResult.asStateFlow()
 
     private val _clubName = MutableStateFlow<String>("")
     val clubName: StateFlow<String> = _clubName.asStateFlow()
@@ -174,7 +180,79 @@ class ClubAdminViewModel(
         }
     }
 
+    fun deleteProduct(clubId: String, productId: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val result = productRepository.deleteProduct(productId)
+            if (result.isSuccess) {
+                _message.value = "Ürün başarıyla silindi"
+                loadProducts(clubId)
+            } else {
+                _message.value = "Ürün silinirken hata oluştu: ${result.exceptionOrNull()?.message}"
+            }
+            _isLoading.value = false
+        }
+    }
+
+    fun deleteEvent(clubId: String, eventId: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val result = eventRepository.deleteEvent(eventId)
+            if (result.isSuccess) {
+                _message.value = "Etkinlik başarıyla silindi"
+                loadEvents(clubId)
+            } else {
+                _message.value = "Etkinlik silinirken hata oluştu: ${result.exceptionOrNull()?.message}"
+            }
+            _isLoading.value = false
+        }
+    }
+
+    fun verifyTicket(clubId: String, ticketId: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _scanResult.value = null // Reset previous result
+            
+            try {
+                val ticket = ticketRepository.getTicketById(ticketId)
+                
+                if (ticket == null) {
+                    _scanResult.value = ScanResult.Error("HATA: Geçersiz Bilet ID")
+                    _message.value = "Geçersiz bilet"
+                } else if (ticket.eventClubId != clubId) {
+                     _scanResult.value = ScanResult.Error("HATA: Bu bilet farklı bir kulübe ait!")
+                     _message.value = "Farklı kulüp bileti"
+                } else if (ticket.isUsed) {
+                    _scanResult.value = ScanResult.Error("HATA: Bilet Kullanılmış!")
+                    _message.value = "Bilet daha önce kullanılmış"
+                } else {
+                    val result = ticketRepository.markTicketAsUsed(ticketId)
+                    if (result.isSuccess) {
+                        _scanResult.value = ScanResult.Success("Giriş Başarılı: ${ticket.eventTitle}")
+                        _message.value = "Bilet onaylandı"
+                    } else {
+                        _scanResult.value = ScanResult.Error("HATA: Bilet güncellenemedi")
+                        _message.value = "Sistem hatası"
+                    }
+                }
+            } catch (e: Exception) {
+                 _scanResult.value = ScanResult.Error("HATA: ${e.message}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+    
+    fun resetScanResult() {
+        _scanResult.value = null
+    }
+
     fun clearMessage() {
         _message.value = null
     }
+}
+
+sealed class ScanResult {
+    data class Success(val message: String) : ScanResult()
+    data class Error(val message: String) : ScanResult()
 }

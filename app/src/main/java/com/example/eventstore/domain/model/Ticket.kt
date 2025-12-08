@@ -12,6 +12,7 @@ data class Ticket(
     val purchaseDate: String? = null,
     // Joined Event Details
     val eventTitle: String? = null,
+    val eventClubId: String? = null,
     val eventDate: String? = null,
     val eventLocation: String? = null
 )
