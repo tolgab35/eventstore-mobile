@@ -34,6 +34,9 @@ data class EventDto(
     val imageUrl: String? = null,
     
     @SerialName("created_at")
-    val createdAt: String? = null
+    val createdAt: String? = null,
+
+    @SerialName("clubs")
+    val club: ClubDto? = null
 )
 

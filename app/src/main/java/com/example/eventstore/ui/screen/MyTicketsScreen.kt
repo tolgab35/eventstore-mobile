@@ -196,6 +196,12 @@ fun TicketItem(ticket: com.example.eventstore.domain.model.Ticket, onClick: () -
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = ticket.eventClubName ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = ticket.eventDate ?: "Tarih Yok",

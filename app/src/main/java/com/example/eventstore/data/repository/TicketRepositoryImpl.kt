@@ -16,7 +16,7 @@ class TicketRepositoryImpl : TicketRepository {
     override suspend fun getMyTickets(userId: String): Flow<List<Ticket>> = flow {
         try {
             val tickets = supabase.from(SupabaseModule.Tables.TICKETS)
-                .select(columns = Columns.raw("*, events(*)")) {
+                .select(columns = Columns.raw("*, events(*, clubs(*))")) {
                     filter {
                         eq("user_id", userId)
                     }
@@ -33,7 +33,7 @@ class TicketRepositoryImpl : TicketRepository {
     override suspend fun getTicketById(ticketId: String): Ticket? {
         return try {
             val ticket = supabase.from(SupabaseModule.Tables.TICKETS)
-                .select(columns = Columns.raw("*, events(*)")) {
+                .select(columns = Columns.raw("*, events(*, clubs(*))")) {
                     filter {
                         eq("id", ticketId)
                     }
