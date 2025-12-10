@@ -194,7 +194,7 @@ fun PaymentSuccessScreen(
         Icon(
             imageVector = Icons.Default.CheckCircle,
             contentDescription = "Success",
-            tint = Color(0xFF4CAF50),
+            tint = Color(0xFF08A250),
             modifier = Modifier.size(120.dp)
         )
         
@@ -221,9 +221,12 @@ fun PaymentSuccessScreen(
             onClick = onNavigateToPurchases,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(50.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF08A250)
+            )
         ) {
-            Text("Aldıklarım'a Git")
+            Text("Siparişlerime Git")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -232,7 +235,11 @@ fun PaymentSuccessScreen(
             onClick = onNavigateToHome,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(50.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = Color(0xFF08A250)
+            ),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF08A250))
         ) {
             Text("Ana Sayfaya Dön")
         }
