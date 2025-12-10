@@ -1,5 +1,6 @@
 package com.example.eventstore.ui.screen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -155,17 +156,50 @@ fun ClubDetailScreen(
                 else -> {
                     Column(modifier = Modifier.fillMaxSize()) {
                         // Tab Row
-                        TabRow(selectedTabIndex = selectedTabIndex) {
-                            Tab(
-                                selected = selectedTabIndex == 0,
-                                onClick = { selectedTabIndex = 0 },
-                                text = { Text("Ürünler (${products.size})") }
-                            )
-                            Tab(
-                                selected = selectedTabIndex == 1,
-                                onClick = { selectedTabIndex = 1 },
-                                text = { Text("Etkinlikler (${events.size})") }
-                            )
+                        Column {
+                            TabRow(
+                                selectedTabIndex = selectedTabIndex,
+                                containerColor = Color.White,
+                                divider = {},
+                                indicator = {}
+                            ) {
+                                Tab(
+                                    selected = selectedTabIndex == 0,
+                                    onClick = { selectedTabIndex = 0 },
+                                    modifier = Modifier.weight(1f),
+                                    text = { 
+                                        Text(
+                                            "Ürünler",
+                                            color = if (selectedTabIndex == 0) Color(0xFF08A250) else Color.Gray
+                                        )
+                                    }
+                                )
+                                Tab(
+                                    selected = selectedTabIndex == 1,
+                                    onClick = { selectedTabIndex = 1 },
+                                    modifier = Modifier.weight(1f),
+                                    text = { 
+                                        Text(
+                                            "Etkinlikler",
+                                            color = if (selectedTabIndex == 1) Color(0xFF08A250) else Color.Gray
+                                        )
+                                    }
+                                )
+                            }
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(3.dp)
+                                        .background(if (selectedTabIndex == 0) Color(0xFF08A250) else Color.LightGray)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(3.dp)
+                                        .background(if (selectedTabIndex == 1) Color(0xFF08A250) else Color.LightGray)
+                                )
+                            }
                         }
                         
                         // Tab Content
