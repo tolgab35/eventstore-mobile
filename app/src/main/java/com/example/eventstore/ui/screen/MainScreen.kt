@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -181,12 +182,24 @@ fun BottomNavigationBar(navController: NavHostController) {
     val currentDestination = navBackStackEntry?.destination
     
     NavigationBar(
-        containerColor = Color(0xFFFEFEFE)
+        containerColor = Color(0xFFFEFEFE),
+        modifier = Modifier.height(65.dp)
     ) {
         items.forEach { item ->
             NavigationBarItem(
-                icon = { Icon(item.icon, contentDescription = item.title) },
-                label = { Text(item.title) },
+                icon = { 
+                    Icon(
+                        item.icon, 
+                        contentDescription = item.title,
+                        modifier = Modifier.size(24.dp)
+                    ) 
+                },
+                label = { 
+                    Text(
+                        item.title,
+                        modifier = Modifier.offset(y = (-4).dp)
+                    ) 
+                },
                 selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
                 onClick = {
                     navController.navigate(item.route) {
