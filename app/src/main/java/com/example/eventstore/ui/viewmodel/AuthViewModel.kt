@@ -198,16 +198,17 @@ class AuthViewModel : ViewModel() {
     /**
      * Çıkış yapar
      */
-    fun signOut() {
-        viewModelScope.launch {
-            try {
-                supabaseClient.auth.signOut()
-                _authState.value = AuthState(isAuthenticated = false)
-            } catch (e: Exception) {
-                _authState.value = _authState.value.copy(
-                    errorMessage = e.message ?: "Çıkış başarısız oldu"
-                )
-            }
+    suspend fun signOut() {
+        try {
+            Log.d(TAG, "🚪 Signing out user...")
+            supabaseClient.auth.signOut()
+            _authState.value = AuthState(isAuthenticated = false)
+            Log.d(TAG, "✅ User signed out successfully")
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Sign out error: ${e.message}", e)
+            _authState.value = _authState.value.copy(
+                errorMessage = e.message ?: "Çıkış başarısız oldu"
+            )
         }
     }
     

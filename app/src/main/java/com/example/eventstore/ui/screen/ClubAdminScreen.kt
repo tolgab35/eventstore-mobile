@@ -26,9 +26,10 @@ import coil.compose.AsyncImage
 import com.example.eventstore.domain.model.Product
 import com.example.eventstore.domain.model.Event
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.lifecycle.viewModelScope
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import com.example.eventstore.ui.viewmodel.ClubAdminViewModel
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -125,8 +126,10 @@ fun ClubAdminScreen(
                         )
                     }
                     TextButton(onClick = { 
-                        authViewModel.signOut()
-                        onLogout()
+                        authViewModel.viewModelScope.launch {
+                            authViewModel.signOut()
+                            onLogout()
+                        }
                     }) {
                         Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }

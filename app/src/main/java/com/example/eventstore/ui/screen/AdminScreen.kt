@@ -17,11 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import com.example.eventstore.domain.model.Club
 import com.example.eventstore.domain.model.UserProfile
 import com.example.eventstore.domain.model.UserRole
 import com.example.eventstore.ui.viewmodel.AdminViewModel
 import com.example.eventstore.ui.viewmodel.AuthViewModel
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,8 +64,10 @@ fun AdminScreen(
                 title = { Text("Sistem Yönetimi") },
                 actions = {
                     TextButton(onClick = { 
-                        authViewModel.signOut()
-                        onLogout()
+                        authViewModel.viewModelScope.launch {
+                            authViewModel.signOut()
+                            onLogout()
+                        }
                     }) {
                         Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }

@@ -26,8 +26,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewModelScope
 import com.example.eventstore.domain.model.UserRole
 import com.example.eventstore.ui.viewmodel.AuthViewModel
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 /**
@@ -46,14 +48,6 @@ fun ProfileScreen(
     var showRoleDialog by remember { mutableStateOf(false) }
     var isUpdatingRole by remember { mutableStateOf(false) }
 
-    // Çıkış yapıldığında LOGIN'e yönlendir
-    LaunchedEffect(authState.isAuthenticated) {
-        if (!authState.isAuthenticated) {
-            android.util.Log.d("ProfileScreen", "⚠️ User logged out, triggering onLogout callback")
-            onLogout()
-        }
-    }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -66,8 +60,10 @@ fun ProfileScreen(
                 ),
                 actions = {
                     IconButton(onClick = {
-                        authViewModel.signOut()
-                        onLogout()
+                        authViewModel.viewModelScope.launch {
+                            authViewModel.signOut()
+                            onLogout()
+                        }
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ExitToApp,
