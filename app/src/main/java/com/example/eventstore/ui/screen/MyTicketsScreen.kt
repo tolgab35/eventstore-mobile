@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.example.eventstore.domain.model.PurchasedProduct
@@ -206,7 +207,7 @@ fun PurchasedProductItem(product: PurchasedProduct) {
             
             Spacer(modifier = Modifier.width(16.dp))
             
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = product.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -223,6 +224,21 @@ fun PurchasedProductItem(product: PurchasedProduct) {
                         color = Color.Gray
                     ) 
                  }
+            }
+            
+            // Hazırlanıyor etiketi
+            Surface(
+                shape = RoundedCornerShape(4.dp),
+                color = Color(0xFFFF9800),
+                shadowElevation = 2.dp
+            ) {
+                Text(
+                    text = "Hazırlanıyor",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
