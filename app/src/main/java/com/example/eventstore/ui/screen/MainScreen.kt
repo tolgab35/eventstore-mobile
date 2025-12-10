@@ -180,13 +180,24 @@ fun BottomNavigationBar(navController: NavHostController) {
     
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val currentRoute = currentDestination?.route
     
     NavigationBar(
         containerColor = Color(0xFFFEFEFE),
         modifier = Modifier.height(65.dp)
     ) {
         items.forEach { item ->
-            val isSelected = currentDestination?.hierarchy?.any { it.route == item.route } == true
+            // Kulüp detay ekranı home grubuna ait, o yüzden home seçili olmalı
+            val isSelected = when (item.route) {
+                "home" -> {
+                    currentDestination?.hierarchy?.any { it.route == item.route } == true ||
+                    currentRoute?.startsWith("club_detail") == true
+                }
+                else -> {
+                    currentDestination?.hierarchy?.any { it.route == item.route } == true
+                }
+            }
+            
             NavigationBarItem(
                 icon = { 
                     Icon(
