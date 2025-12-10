@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -372,82 +373,102 @@ fun EventCard(event: Event, onBuy: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
-        Row(
-             modifier = Modifier
+        Column(
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-             verticalAlignment = Alignment.Top
+                .padding(16.dp)
         ) {
-             // Event Image (Left Side)
+            // Event Image
             if (event.imageUrl != null) {
                 AsyncImage(
                     model = event.imageUrl,
                     contentDescription = event.title,
                     modifier = Modifier
-                        .size(100.dp)
+                        .fillMaxWidth()
+                        .height(180.dp)
                         .clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop
                 )
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
-
-            // Event Info (Right Side)
-            Column(
-                modifier = Modifier.weight(1f)
+            
+            // Event Title
+            Text(
+                text = event.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            // Event Description
+            Text(
+                text = event.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Gray,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Event Details
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                 // Event Title
+                Icon(
+                    imageVector = Icons.Default.DateRange,
+                    contentDescription = "Tarih",
+                    tint = Color(0xFF08A250),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = event.title,
+                    text = com.example.eventstore.utils.DateUtils.formatDate(event.date),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Black
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(4.dp))
+            
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = "Konum",
+                    tint = Color(0xFF08A250),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = event.location,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Black
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Price and Button Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${event.ticketPrice} ₺",
                     style = MaterialTheme.typography.titleLarge,
+                    color = Color(0xFF08A250),
                     fontWeight = FontWeight.Bold
                 )
                 
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // Event Description
-                Text(
-                    text = event.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                // Event Details Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "📅 ${com.example.eventstore.utils.DateUtils.formatDate(event.date)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "📍 ${event.location}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "💰 ${event.ticketPrice} ₺",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFF08A250),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                 Spacer(modifier = Modifier.height(12.dp))
-                // Buy Ticket Button
                 Button(
                     onClick = onBuy,
-                    modifier = Modifier.align(Alignment.End),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF08A250))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF08A250)),
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DateRange,
