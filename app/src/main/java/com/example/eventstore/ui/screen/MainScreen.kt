@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -184,7 +185,9 @@ fun BottomNavigationBar(navController: NavHostController) {
     
     NavigationBar(
         containerColor = Color(0xFFFEFEFE),
-        modifier = Modifier.height(65.dp)
+        modifier = Modifier
+            .height(65.dp)
+            .shadow(4.dp)
     ) {
         items.forEach { item ->
             // Kulüp detay ekranı home grubuna ait, o yüzden home seçili olmalı
