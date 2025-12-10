@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -72,7 +73,15 @@ fun PaymentScreen(
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE)
-                )
+                ),
+                actions = {
+                    IconButton(onClick = { /* TODO: Search action */ }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Ara"
+                        )
+                    }
+                }
             )
         }
     ) { padding ->

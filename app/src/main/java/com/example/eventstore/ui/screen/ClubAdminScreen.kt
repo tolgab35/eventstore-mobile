@@ -118,6 +118,12 @@ fun ClubAdminScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 actions = {
+                    IconButton(onClick = { /* TODO: Search action */ }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Ara"
+                        )
+                    }
                     TextButton(onClick = { 
                         authViewModel.signOut()
                         onLogout()
