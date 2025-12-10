@@ -340,76 +340,164 @@ fun RoleSelectionDialog(
     onDismiss: () -> Unit,
     onRoleSelected: (UserRole) -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Rol Değiştir", fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Geçmek istediğiniz rolü seçin:", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(modifier = Modifier.height(8.dp))
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                // Header
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF08A250).copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = Color(0xFF08A250),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    Text(
+                        text = "Rol Değiştir",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1A1A1A)
+                    )
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    Text(
+                        text = "Geçmek istediğiniz rolü seçin:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF666666),
+                        textAlign = TextAlign.Center
+                    )
+                }
                 
-                RoleOption(
-                    title = "Öğrenci",
-                    description = "Etkinlikleri keşfet ve katıl",
-                    isSelected = currentRole == UserRole.STUDENT,
-                    onClick = { onRoleSelected(UserRole.STUDENT) }
-                )
+                // Role Options
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RoleOption(
+                        title = "Öğrenci",
+                        description = "Etkinlikleri keşfet ve katıl",
+                        emoji = "🎓",
+                        isSelected = currentRole == UserRole.STUDENT,
+                        onClick = { onRoleSelected(UserRole.STUDENT) }
+                    )
+                    
+                    RoleOption(
+                        title = "Kulüp Yöneticisi",
+                        description = "Etkinlik düzenle ve yönet",
+                        emoji = "👑",
+                        isSelected = currentRole == UserRole.CLUB_ADMIN,
+                        onClick = { onRoleSelected(UserRole.CLUB_ADMIN) }
+                    )
+                }
                 
-                RoleOption(
-                    title = "Kulüp Yöneticisi",
-                    description = "Etkinlik düzenle ve yönet",
-                    isSelected = currentRole == UserRole.CLUB_ADMIN,
-                    onClick = { onRoleSelected(UserRole.CLUB_ADMIN) }
-                )
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("İptal")
+                // Cancel Button
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFF666666)
+                    )
+                ) {
+                    Text(
+                        text = "İptal",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
         }
-    )
+    }
 }
 
 @Composable
 fun RoleOption(
     title: String,
     description: String,
+    emoji: String,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
     Card(
         onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+            containerColor = if (isSelected) Color(0xFF08A250) else Color(0xFFF5F5F5)
         ),
-        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (isSelected) 4.dp else 0.dp
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            // Emoji Icon
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isSelected) Color.White.copy(alpha = 0.2f)
+                        else Color.White
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = emoji,
+                    fontSize = 24.sp
+                )
+            }
+            
+            // Text Content
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    color = if (isSelected) Color.White else Color(0xFF1A1A1A)
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isSelected) Color.White.copy(alpha = 0.9f) else Color(0xFF666666)
                 )
             }
+            
+            // Check Icon
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
