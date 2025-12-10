@@ -39,7 +39,7 @@ fun ClubSelectionScreen(
     
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text("Kulüp Seçin") },
                 navigationIcon = {
                     IconButton(onClick = onBackPressed) {
@@ -49,7 +49,7 @@ fun ClubSelectionScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )

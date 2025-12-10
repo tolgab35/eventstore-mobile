@@ -58,7 +58,7 @@ fun AdminScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text("Sistem Yönetimi") },
                 actions = {
                     TextButton(onClick = { 
@@ -68,7 +68,7 @@ fun AdminScreen(
                         Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )

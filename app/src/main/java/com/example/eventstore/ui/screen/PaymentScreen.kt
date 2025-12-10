@@ -63,7 +63,7 @@ fun PaymentScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text("Ödeme Yap") },
                 navigationIcon = {
                     IconButton(onClick = onBackPressed) {

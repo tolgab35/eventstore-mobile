@@ -71,7 +71,7 @@ fun ClubDetailScreen(
     
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text(club?.name ?: "Kulüp Detayı") },
                 navigationIcon = {
                     IconButton(onClick = onBackPressed) {
@@ -81,7 +81,7 @@ fun ClubDetailScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
