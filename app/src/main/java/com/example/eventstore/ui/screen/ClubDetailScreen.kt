@@ -282,7 +282,8 @@ fun EventsTab(events: List<Event>, onBuy: (Event) -> Unit) {
 fun ProductCard(product: Product, onBuy: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Row(
             modifier = Modifier
@@ -335,7 +336,7 @@ fun ProductCard(product: Product, onBuy: () -> Unit) {
                 Text(
                     text = "${product.price} ₺",
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = Color(0xFF08A250),
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -345,7 +346,8 @@ fun ProductCard(product: Product, onBuy: () -> Unit) {
             // Buy Button
             Button(
                 onClick = onBuy,
-                modifier = Modifier.height(40.dp)
+                modifier = Modifier.height(40.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF08A250))
             ) {
                 Icon(
                     imageVector = Icons.Default.ShoppingCart,
@@ -367,7 +369,8 @@ fun ProductCard(product: Product, onBuy: () -> Unit) {
 fun EventCard(event: Event, onBuy: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Row(
              modifier = Modifier
@@ -434,7 +437,7 @@ fun EventCard(event: Event, onBuy: () -> Unit) {
                         Text(
                             text = "💰 ${event.ticketPrice} ₺",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Color(0xFF08A250),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -443,7 +446,8 @@ fun EventCard(event: Event, onBuy: () -> Unit) {
                 // Buy Ticket Button
                 Button(
                     onClick = onBuy,
-                    modifier = Modifier.align(Alignment.End)
+                    modifier = Modifier.align(Alignment.End),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF08A250))
                 ) {
                     Icon(
                         imageVector = Icons.Default.DateRange,
