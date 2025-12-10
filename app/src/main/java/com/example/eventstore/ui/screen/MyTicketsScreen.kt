@@ -45,7 +45,10 @@ fun PurchasesScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Aldıklarım", fontWeight = FontWeight.Bold) }
+                title = { Text("Aldıklarım", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color(0xFFFEFEFE)
+                )
             )
         }
     ) { paddingValues ->

@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.eventstore.ui.viewmodel.AuthViewModel
@@ -28,7 +29,7 @@ fun HomeScreen(
             CenterAlignedTopAppBar(
                 title = { Text("EventStore") },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    containerColor = Color(0xFFFEFEFE),
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )

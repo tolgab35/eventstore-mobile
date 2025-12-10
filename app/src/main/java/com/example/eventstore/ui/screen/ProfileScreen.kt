@@ -65,7 +65,7 @@ fun ProfileScreen(
                     ) 
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color.Transparent, 
+                    containerColor = Color(0xFFFEFEFE), 
                     titleContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 actions = {
