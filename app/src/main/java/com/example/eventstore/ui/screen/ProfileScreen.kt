@@ -103,16 +103,16 @@ fun ProfileScreen(
                     text = "Hesap Ayarları",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color(0xFF1A1A1A),
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 )
                 
                 Card(
                      shape = RoundedCornerShape(16.dp),
-                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
                         ProfileMenuItem(
                             icon = Icons.Default.Settings,
                             title = "Rol Yönetimi",
@@ -129,7 +129,7 @@ fun ProfileScreen(
                     text = "Mevcut Yetkiler",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color(0xFF1A1A1A),
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 )
                 
@@ -175,14 +175,14 @@ fun ProfileHeader(email: String, fullName: String?, role: UserRole?) {
             modifier = Modifier
                 .size(100.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(Color(0xFF08A250)),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = (fullName ?: email).take(1).uppercase(),
                 style = MaterialTheme.typography.displayMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = Color.White
             )
         }
         
@@ -204,10 +204,10 @@ fun ProfileHeader(email: String, fullName: String?, role: UserRole?) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         
         Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
+            color = Color(0xFF08A250).copy(alpha = 0.15f),
             shape = RoundedCornerShape(50),
         ) {
             Text(
@@ -218,8 +218,9 @@ fun ProfileHeader(email: String, fullName: String?, role: UserRole?) {
                     null -> "Misafir"
                 },
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                fontWeight = FontWeight.Medium,
+                color = Color(0xFF08A250),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
             )
         }
     }
@@ -241,15 +242,16 @@ fun ProfileMenuItem(
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(48.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                .background(Color(0xFF08A250).copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = Color(0xFF08A250),
+                modifier = Modifier.size(24.dp)
             )
         }
         
@@ -259,20 +261,21 @@ fun ProfileMenuItem(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF1A1A1A)
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Color(0xFF666666)
             )
         }
         
         Icon(
             imageVector = Icons.Default.Edit,
             contentDescription = "Edit",
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            modifier = Modifier.size(20.dp),
+            tint = Color(0xFF999999)
         )
     }
 }
@@ -282,8 +285,9 @@ fun RoleInfoCard(role: UserRole?) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)
+            containerColor = Color(0xFFF5FBF8)
         )
     ) {
         Column(
@@ -318,14 +322,14 @@ fun PermissionItem(text: String) {
         Icon(
             imageVector = Icons.Default.CheckCircle,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.tertiary,
+            tint = Color(0xFF08A250),
             modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = Color(0xFF2A2A2A)
         )
     }
 }
