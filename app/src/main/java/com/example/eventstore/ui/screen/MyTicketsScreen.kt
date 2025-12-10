@@ -48,7 +48,7 @@ fun PurchasesScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Aldıklarım", fontWeight = FontWeight.Bold) },
+                title = { Text("Siparişler") },
                 modifier = Modifier.shadow(4.dp),
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE)
@@ -70,17 +70,50 @@ fun PurchasesScreen(
                 .padding(paddingValues)
         ) {
             
-            TabRow(selectedTabIndex = selectedTabIndex) {
-                Tab(
-                    selected = selectedTabIndex == 0,
-                    onClick = { selectedTabIndex = 0 },
-                    text = { Text("Ürünler (${products.size})") }
-                )
-                Tab(
-                    selected = selectedTabIndex == 1,
-                    onClick = { selectedTabIndex = 1 },
-                    text = { Text("Biletler (${tickets.size})") } // Etkinlikler -> Biletler
-                )
+            Column {
+                TabRow(
+                    selectedTabIndex = selectedTabIndex,
+                    containerColor = Color.White,
+                    divider = {},
+                    indicator = {}
+                ) {
+                    Tab(
+                        selected = selectedTabIndex == 0,
+                        onClick = { selectedTabIndex = 0 },
+                        modifier = Modifier.weight(1f),
+                        text = { 
+                            Text(
+                                "Ürünler",
+                                color = if (selectedTabIndex == 0) Color(0xFF08A250) else Color.Gray
+                            )
+                        }
+                    )
+                    Tab(
+                        selected = selectedTabIndex == 1,
+                        onClick = { selectedTabIndex = 1 },
+                        modifier = Modifier.weight(1f),
+                        text = { 
+                            Text(
+                                "Biletler",
+                                color = if (selectedTabIndex == 1) Color(0xFF08A250) else Color.Gray
+                            )
+                        }
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(3.dp)
+                            .background(if (selectedTabIndex == 0) Color(0xFF08A250) else Color.LightGray)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(3.dp)
+                            .background(if (selectedTabIndex == 1) Color(0xFF08A250) else Color.LightGray)
+                    )
+                }
             }
             
             Box(
