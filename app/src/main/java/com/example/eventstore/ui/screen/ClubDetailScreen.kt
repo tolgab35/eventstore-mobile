@@ -154,9 +154,6 @@ fun ClubDetailScreen(
                 
                 else -> {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        // Club Info Header
-                        ClubInfoHeader(club = club!!)
-                        
                         // Tab Row
                         TabRow(selectedTabIndex = selectedTabIndex) {
                             Tab(
@@ -179,33 +176,6 @@ fun ClubDetailScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-/**
- * Club Info Header
- * Kulüp bilgi başlığı
- */
-@Composable
-fun ClubInfoHeader(club: com.example.eventstore.domain.model.Club) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = club.description,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
         }
     }
 }
