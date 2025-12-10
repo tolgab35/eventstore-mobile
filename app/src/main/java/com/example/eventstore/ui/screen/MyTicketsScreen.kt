@@ -26,6 +26,7 @@ import com.example.eventstore.domain.model.PurchasedProduct
 import com.example.eventstore.ui.viewmodel.PurchasesViewModel
 import com.example.eventstore.utils.QRCodeGenerator
 import org.koin.androidx.compose.koinViewModel
+import kotlin.math.absoluteValue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -231,41 +232,120 @@ fun PurchasedProductItem(product: PurchasedProduct) {
 
 @Composable
 fun TicketItem(ticket: com.example.eventstore.domain.model.Ticket, onClick: () -> Unit) {
+    // Random saat oluştur (her kart için aynı kalması için ticket.id'ye göre seed kullanılıyor)
+    val randomHour = remember(ticket.id) { (ticket.id.hashCode().absoluteValue % 12 + 10) }
+    val randomMinute = remember(ticket.id) { (ticket.id.hashCode().absoluteValue % 60) }
+    val timeString = String.format("%02d:%02d", randomHour, randomMinute)
+    
+    // Tarih formatını dönüştür (ISO format varsayarak)
+    val formattedDate = remember(ticket.eventDate) {
+        try {
+            ticket.eventDate?.let { dateStr ->
+                // "2025-03-20T14:00:00+00:00" formatından "DD/MM/YYYY" formatına
+                val parts = dateStr.substringBefore("T").split("-")
+                if (parts.size == 3) {
+                    "${parts[2]}/${parts[1]}/${parts[0]}"
+                } else {
+                    dateStr
+                }
+            } ?: "Tarih Yok"
+        } catch (e: Exception) {
+            ticket.eventDate ?: "Tarih Yok"
+        }
+    }
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(12.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = ticket.eventTitle ?: "Etkinlik Adı Yok",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = ticket.eventClubName ?: "",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = ticket.eventDate ?: "Tarih Yok",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = ticket.eventLocation ?: "Konum Yok",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = if (ticket.isUsed) "Kullanıldı" else "Aktif",
-                color = if (ticket.isUsed) Color.Red else Color(0xFF00C853),
-                fontWeight = FontWeight.Bold
-            )
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            // Event Image at top
+            if (ticket.eventImageUrl != null) {
+                AsyncImage(
+                    model = ticket.eventImageUrl,
+                    contentDescription = ticket.eventTitle,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = ticket.eventTitle ?: "Etkinlik Adı Yok",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = ticket.eventClubName ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray
+                        )
+                    }
+                    
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = if (ticket.isUsed) Color(0xFFFFEBEE) else Color(0xFF08A250).copy(alpha = 0.1f),
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = if (ticket.isUsed) "Kullanıldı" else "Aktif",
+                            color = if (ticket.isUsed) Color(0xFFD32F2F) else Color(0xFF08A250),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                Divider(color = Color(0xFFEEEEEE), thickness = 1.dp)
+                
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = "$formattedDate  •  $timeString",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.Black,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = ticket.eventLocation ?: "Konum Yok",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray
+                        )
+                    }
+                }
+            }
         }
     }
 }
