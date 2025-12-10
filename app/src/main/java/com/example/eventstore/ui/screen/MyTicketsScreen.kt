@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -48,6 +49,7 @@ fun PurchasesScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Aldıklarım", fontWeight = FontWeight.Bold) },
+                modifier = Modifier.shadow(4.dp),
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE)
                 ),

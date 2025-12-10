@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ fun StudentHomeScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Kulüpler") },
+                modifier = Modifier.shadow(4.dp),
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE),
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
