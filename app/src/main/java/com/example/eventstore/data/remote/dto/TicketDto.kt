@@ -40,7 +40,8 @@ data class TicketDto(
              eventClubId = event?.clubId,
              eventClubName = event?.club?.name,
              eventDate = event?.date,
-             eventLocation = event?.location
+             eventLocation = event?.location,
+             eventImageUrl = event?.imageUrl
          )
     }
 }

@@ -7,22 +7,27 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.example.eventstore.domain.model.PurchasedProduct
 import com.example.eventstore.ui.viewmodel.PurchasesViewModel
 import com.example.eventstore.utils.QRCodeGenerator
 import org.koin.androidx.compose.koinViewModel
+import kotlin.math.absoluteValue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +50,19 @@ fun PurchasesScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Aldıklarım", fontWeight = FontWeight.Bold) }
+                title = { Text("Siparişler") },
+                modifier = Modifier.shadow(4.dp),
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color(0xFFFEFEFE)
+                ),
+                actions = {
+                    IconButton(onClick = { /* TODO: Search action */ }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Ara"
+                        )
+                    }
+                }
             )
         }
     ) { paddingValues ->
@@ -55,17 +72,50 @@ fun PurchasesScreen(
                 .padding(paddingValues)
         ) {
             
-            TabRow(selectedTabIndex = selectedTabIndex) {
-                Tab(
-                    selected = selectedTabIndex == 0,
-                    onClick = { selectedTabIndex = 0 },
-                    text = { Text("Ürünler (${products.size})") }
-                )
-                Tab(
-                    selected = selectedTabIndex == 1,
-                    onClick = { selectedTabIndex = 1 },
-                    text = { Text("Biletler (${tickets.size})") } // Etkinlikler -> Biletler
-                )
+            Column {
+                TabRow(
+                    selectedTabIndex = selectedTabIndex,
+                    containerColor = Color.White,
+                    divider = {},
+                    indicator = {}
+                ) {
+                    Tab(
+                        selected = selectedTabIndex == 0,
+                        onClick = { selectedTabIndex = 0 },
+                        modifier = Modifier.weight(1f),
+                        text = { 
+                            Text(
+                                "Ürünler",
+                                color = if (selectedTabIndex == 0) Color(0xFF08A250) else Color.Gray
+                            )
+                        }
+                    )
+                    Tab(
+                        selected = selectedTabIndex == 1,
+                        onClick = { selectedTabIndex = 1 },
+                        modifier = Modifier.weight(1f),
+                        text = { 
+                            Text(
+                                "Biletler",
+                                color = if (selectedTabIndex == 1) Color(0xFF08A250) else Color.Gray
+                            )
+                        }
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(3.dp)
+                            .background(if (selectedTabIndex == 0) Color(0xFF08A250) else Color.LightGray)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(3.dp)
+                            .background(if (selectedTabIndex == 1) Color(0xFF08A250) else Color.LightGray)
+                    )
+                }
             }
             
             Box(
@@ -75,7 +125,7 @@ fun PurchasesScreen(
                 contentAlignment = Alignment.Center
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = Color(0xFF08A250))
                 } else {
                     when (selectedTabIndex) {
                         0 -> {
@@ -126,7 +176,7 @@ fun PurchasedProductItem(product: PurchasedProduct) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Row(
             modifier = Modifier
@@ -157,7 +207,7 @@ fun PurchasedProductItem(product: PurchasedProduct) {
             
             Spacer(modifier = Modifier.width(16.dp))
             
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = product.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -175,6 +225,21 @@ fun PurchasedProductItem(product: PurchasedProduct) {
                     ) 
                  }
             }
+            
+            // Hazırlanıyor etiketi
+            Surface(
+                shape = RoundedCornerShape(4.dp),
+                color = Color(0xFFFF9800),
+                shadowElevation = 2.dp
+            ) {
+                Text(
+                    text = "Hazırlanıyor",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -183,41 +248,120 @@ fun PurchasedProductItem(product: PurchasedProduct) {
 
 @Composable
 fun TicketItem(ticket: com.example.eventstore.domain.model.Ticket, onClick: () -> Unit) {
+    // Random saat oluştur (her kart için aynı kalması için ticket.id'ye göre seed kullanılıyor)
+    val randomHour = remember(ticket.id) { (ticket.id.hashCode().absoluteValue % 12 + 10) }
+    val randomMinute = remember(ticket.id) { (ticket.id.hashCode().absoluteValue % 60) }
+    val timeString = String.format("%02d:%02d", randomHour, randomMinute)
+    
+    // Tarih formatını dönüştür (ISO format varsayarak)
+    val formattedDate = remember(ticket.eventDate) {
+        try {
+            ticket.eventDate?.let { dateStr ->
+                // "2025-03-20T14:00:00+00:00" formatından "DD/MM/YYYY" formatına
+                val parts = dateStr.substringBefore("T").split("-")
+                if (parts.size == 3) {
+                    "${parts[2]}/${parts[1]}/${parts[0]}"
+                } else {
+                    dateStr
+                }
+            } ?: "Tarih Yok"
+        } catch (e: Exception) {
+            ticket.eventDate ?: "Tarih Yok"
+        }
+    }
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(12.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = ticket.eventTitle ?: "Etkinlik Adı Yok",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = ticket.eventClubName ?: "",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = ticket.eventDate ?: "Tarih Yok",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = ticket.eventLocation ?: "Konum Yok",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = if (ticket.isUsed) "Kullanıldı" else "Aktif",
-                color = if (ticket.isUsed) Color.Red else Color(0xFF00C853),
-                fontWeight = FontWeight.Bold
-            )
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            // Event Image at top
+            if (ticket.eventImageUrl != null) {
+                AsyncImage(
+                    model = ticket.eventImageUrl,
+                    contentDescription = ticket.eventTitle,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = ticket.eventTitle ?: "Etkinlik Adı Yok",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = ticket.eventClubName ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray
+                        )
+                    }
+                    
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = if (ticket.isUsed) Color(0xFFFFEBEE) else Color(0xFF08A250).copy(alpha = 0.1f),
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = if (ticket.isUsed) "Kullanıldı" else "Aktif",
+                            color = if (ticket.isUsed) Color(0xFFD32F2F) else Color(0xFF08A250),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                Divider(color = Color(0xFFEEEEEE), thickness = 1.dp)
+                
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = "$formattedDate  •  $timeString",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.Black,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = ticket.eventLocation ?: "Konum Yok",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray
+                        )
+                    }
+                }
+            }
         }
     }
 }

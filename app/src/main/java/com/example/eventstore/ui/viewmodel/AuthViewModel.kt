@@ -138,7 +138,7 @@ class AuthViewModel : ViewModel() {
                 _authState.value = AuthState(
                     isLoading = false,
                     isAuthenticated = false,
-                    errorMessage = e.message ?: "Giriş başarısız oldu"
+                    errorMessage = translateErrorMessage(e.message)
                 )
             }
         }
@@ -189,7 +189,7 @@ class AuthViewModel : ViewModel() {
                 _authState.value = AuthState(
                     isLoading = false,
                     isAuthenticated = false,
-                    errorMessage = e.message ?: "Kayıt başarısız oldu"
+                    errorMessage = translateErrorMessage(e.message)
                 )
             }
         }
@@ -198,16 +198,17 @@ class AuthViewModel : ViewModel() {
     /**
      * Çıkış yapar
      */
-    fun signOut() {
-        viewModelScope.launch {
-            try {
-                supabaseClient.auth.signOut()
-                _authState.value = AuthState(isAuthenticated = false)
-            } catch (e: Exception) {
-                _authState.value = _authState.value.copy(
-                    errorMessage = e.message ?: "Çıkış başarısız oldu"
-                )
-            }
+    suspend fun signOut() {
+        try {
+            Log.d(TAG, "🚪 Signing out user...")
+            supabaseClient.auth.signOut()
+            _authState.value = AuthState(isAuthenticated = false)
+            Log.d(TAG, "✅ User signed out successfully")
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Sign out error: ${e.message}", e)
+            _authState.value = _authState.value.copy(
+                errorMessage = e.message ?: "Çıkış başarısız oldu"
+            )
         }
     }
     
@@ -317,6 +318,24 @@ class AuthViewModel : ViewModel() {
      */
     fun clearError() {
         _authState.value = _authState.value.copy(errorMessage = null)
+    }
+}
+
+/**
+ * Hata mesajlarını Türkçe'ye çevirir
+ */
+private fun translateErrorMessage(errorMessage: String?): String {
+    return when {
+        errorMessage == null -> "Bir hata oluştu"
+        errorMessage.contains("Invalid login credentials", ignoreCase = true) -> "Email veya şifre hatalı"
+        errorMessage.contains("Email not confirmed", ignoreCase = true) -> "Email adresinizi onaylayın"
+        errorMessage.contains("User already registered", ignoreCase = true) -> "Bu email adresi zaten kayıtlı"
+        errorMessage.contains("Password should be at least", ignoreCase = true) -> "Şifre en az 6 karakter olmalıdır"
+        errorMessage.contains("Unable to validate email address", ignoreCase = true) -> "Geçersiz email adresi"
+        errorMessage.contains("Invalid email", ignoreCase = true) -> "Geçersiz email adresi"
+        errorMessage.contains("Network", ignoreCase = true) -> "İnternet bağlantısı hatası"
+        errorMessage.contains("timeout", ignoreCase = true) -> "Bağlantı zaman aşımına uğradı"
+        else -> errorMessage
     }
 }
 

@@ -17,11 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import com.example.eventstore.domain.model.Club
 import com.example.eventstore.domain.model.UserProfile
 import com.example.eventstore.domain.model.UserRole
 import com.example.eventstore.ui.viewmodel.AdminViewModel
 import com.example.eventstore.ui.viewmodel.AuthViewModel
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,24 +60,28 @@ fun AdminScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text("Sistem Yönetimi") },
                 actions = {
                     TextButton(onClick = { 
-                        authViewModel.signOut()
-                        onLogout()
+                        authViewModel.viewModelScope.launch {
+                            authViewModel.signOut()
+                            onLogout()
+                        }
                     }) {
                         Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color(0xFFFEFEFE),
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = Color(0xFFFEFEFE)
+            ) {
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
                         selected = selectedTab == index,
@@ -115,7 +121,10 @@ fun AdminScreen(
             }
 
             if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color(0xFF08A250)
+                )
             }
         }
     }

@@ -1,18 +1,26 @@
 package com.example.eventstore.ui.screen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,8 +49,10 @@ fun ClubDetailScreen(
     clubId: String,
     onBackPressed: () -> Unit,
     onNavigateToPayment: (String, String, String, Double) -> Unit, // itemId, itemType, itemName, price
+    onNavigateToSuccess: () -> Unit = {},
     viewModel: ClubDetailViewModel = koinViewModel(),
-    authViewModel: AuthViewModel = koinViewModel()
+    authViewModel: AuthViewModel = koinViewModel(),
+    orderViewModel: OrderViewModel = koinViewModel()
 ) {
     val club by viewModel.club.collectAsState()
     val products by viewModel.products.collectAsState()
@@ -59,19 +69,55 @@ fun ClubDetailScreen(
         viewModel.loadClubDetails(clubId)
     }
 
+    // Listen for free event order completion
+    LaunchedEffect(Unit) {
+        orderViewModel.orderEvent.collect { event ->
+            when (event) {
+                is OrderEvent.Success -> {
+                    onNavigateToSuccess()
+                }
+                else -> {}
+            }
+        }
+    }
+
     // Helper to buy product
     fun buyProduct(product: Product) {
-        onNavigateToPayment(product.id, "product", product.name, product.price)
+        if (product.price == 0.0 && authState.userId != null) {
+            // Free product, directly place order
+            val item = OrderItemDto(
+                orderId = "",
+                productId = product.id,
+                eventId = null,
+                quantity = 1,
+                price = 0.0
+            )
+            orderViewModel.placeOrder(authState.userId!!, listOf(item), 0.0)
+        } else {
+            onNavigateToPayment(product.id, "product", product.name, product.price)
+        }
     }
 
     // Helper to buy ticket
     fun buyTicket(event: Event) {
-        onNavigateToPayment(event.id, "event", event.title, event.ticketPrice)
+        if (event.ticketPrice == 0.0 && authState.userId != null) {
+            // Free event, directly place order
+            val item = OrderItemDto(
+                orderId = "",
+                productId = null,
+                eventId = event.id,
+                quantity = 1,
+                price = 0.0
+            )
+            orderViewModel.placeOrder(authState.userId!!, listOf(item), 0.0)
+        } else {
+            onNavigateToPayment(event.id, "event", event.title, event.ticketPrice)
+        }
     }
     
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text(club?.name ?: "Kulüp Detayı") },
                 navigationIcon = {
                     IconButton(onClick = onBackPressed) {
@@ -81,10 +127,19 @@ fun ClubDetailScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.shadow(4.dp),
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color(0xFFFEFEFE),
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                ),
+                actions = {
+                    IconButton(onClick = { /* TODO: Search action */ }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Ara"
+                        )
+                    }
+                }
             )
         }
     ) { paddingValues ->
@@ -96,7 +151,8 @@ fun ClubDetailScreen(
             when {
                 isLoading -> {
                     CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color(0xFF08A250)
                     )
                 }
                 
@@ -141,21 +197,51 @@ fun ClubDetailScreen(
                 
                 else -> {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        // Club Info Header
-                        ClubInfoHeader(club = club!!)
-                        
                         // Tab Row
-                        TabRow(selectedTabIndex = selectedTabIndex) {
-                            Tab(
-                                selected = selectedTabIndex == 0,
-                                onClick = { selectedTabIndex = 0 },
-                                text = { Text("Ürünler (${products.size})") }
-                            )
-                            Tab(
-                                selected = selectedTabIndex == 1,
-                                onClick = { selectedTabIndex = 1 },
-                                text = { Text("Etkinlikler (${events.size})") }
-                            )
+                        Column {
+                            TabRow(
+                                selectedTabIndex = selectedTabIndex,
+                                containerColor = Color.White,
+                                divider = {},
+                                indicator = {}
+                            ) {
+                                Tab(
+                                    selected = selectedTabIndex == 0,
+                                    onClick = { selectedTabIndex = 0 },
+                                    modifier = Modifier.weight(1f),
+                                    text = { 
+                                        Text(
+                                            "Ürünler",
+                                            color = if (selectedTabIndex == 0) Color(0xFF08A250) else Color.Gray
+                                        )
+                                    }
+                                )
+                                Tab(
+                                    selected = selectedTabIndex == 1,
+                                    onClick = { selectedTabIndex = 1 },
+                                    modifier = Modifier.weight(1f),
+                                    text = { 
+                                        Text(
+                                            "Etkinlikler",
+                                            color = if (selectedTabIndex == 1) Color(0xFF08A250) else Color.Gray
+                                        )
+                                    }
+                                )
+                            }
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(3.dp)
+                                        .background(if (selectedTabIndex == 0) Color(0xFF08A250) else Color.LightGray)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(3.dp)
+                                        .background(if (selectedTabIndex == 1) Color(0xFF08A250) else Color.LightGray)
+                                )
+                            }
                         }
                         
                         // Tab Content
@@ -166,33 +252,6 @@ fun ClubDetailScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-/**
- * Club Info Header
- * Kulüp bilgi başlığı
- */
-@Composable
-fun ClubInfoHeader(club: com.example.eventstore.domain.model.Club) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = club.description,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
         }
     }
 }
@@ -215,9 +274,11 @@ fun ProductsTab(products: List<Product>, onBuy: (Product) -> Unit) {
             )
         }
     } else {
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(products) { product ->
@@ -264,79 +325,82 @@ fun EventsTab(events: List<Event>, onBuy: (Event) -> Unit) {
 @Composable
 fun ProductCard(product: Product, onBuy: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(0.75f),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .padding(12.dp)
         ) {
             // Product Image
-            if (product.imageUrl != null) {
-                AsyncImage(
-                    model = product.imageUrl,
-                    contentDescription = product.name,
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (product.imageUrl != null) {
+                    AsyncImage(
+                        model = product.imageUrl,
+                        contentDescription = product.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
                     Icon(
                         imageVector = Icons.Default.ShoppingCart,
                         contentDescription = product.name,
-                        modifier = Modifier.size(40.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        modifier = Modifier.size(60.dp),
+                        tint = Color.LightGray
                     )
                 }
             }
             
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             
-            // Product Info
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = product.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                
-                Spacer(modifier = Modifier.height(4.dp))
-                
-                Text(
-                    text = "${product.price} ₺",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            // Product Name
+            Text(
+                text = product.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = Color.Black
+            )
             
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            
+            // Product Price
+            Text(
+                text = if (product.price == 0.0) "Ücretsiz" else "${product.price} ₺",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFF08A250),
+                fontWeight = FontWeight.Bold
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
             
             // Buy Button
             Button(
                 onClick = onBuy,
-                modifier = Modifier.height(40.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF08A250)),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.ShoppingCart,
-                    contentDescription = "Satın Al",
-                    modifier = Modifier.size(18.dp)
+                    contentDescription = if (product.price == 0.0) "Al" else "Satın Al",
+                    modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Satın Al")
+                Text(if (product.price == 0.0) "Al" else "Satın Al", style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -350,91 +414,113 @@ fun ProductCard(product: Product, onBuy: () -> Unit) {
 fun EventCard(event: Event, onBuy: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
-        Row(
-             modifier = Modifier
+        Column(
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-             verticalAlignment = Alignment.Top
+                .padding(16.dp)
         ) {
-             // Event Image (Left Side)
+            // Event Image
             if (event.imageUrl != null) {
                 AsyncImage(
                     model = event.imageUrl,
                     contentDescription = event.title,
                     modifier = Modifier
-                        .size(100.dp)
+                        .fillMaxWidth()
+                        .height(180.dp)
                         .clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop
                 )
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
-
-            // Event Info (Right Side)
-            Column(
-                modifier = Modifier.weight(1f)
+            
+            // Event Title
+            Text(
+                text = event.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            // Event Description
+            Text(
+                text = event.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Gray,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Event Details
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                 // Event Title
+                Icon(
+                    imageVector = Icons.Default.DateRange,
+                    contentDescription = "Tarih",
+                    tint = Color(0xFF08A250),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = event.title,
+                    text = com.example.eventstore.utils.DateUtils.formatDate(event.date),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Black
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(4.dp))
+            
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = "Konum",
+                    tint = Color(0xFF08A250),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = event.location,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Black
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Price and Button Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (event.ticketPrice == 0.0) "Ücretsiz" else "${event.ticketPrice} ₺",
                     style = MaterialTheme.typography.titleLarge,
+                    color = Color(0xFF08A250),
                     fontWeight = FontWeight.Bold
                 )
                 
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // Event Description
-                Text(
-                    text = event.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                // Event Details Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "📅 ${com.example.eventstore.utils.DateUtils.formatDate(event.date)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "📍 ${event.location}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "💰 ${event.ticketPrice} ₺",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                 Spacer(modifier = Modifier.height(12.dp))
-                // Buy Ticket Button
                 Button(
                     onClick = onBuy,
-                    modifier = Modifier.align(Alignment.End)
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF08A250)),
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DateRange,
-                        contentDescription = "Bilet Al",
+                        contentDescription = if (event.ticketPrice == 0.0) "Katıl" else "Bilet Al",
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Bilet Al")
+                    Text(if (event.ticketPrice == 0.0) "Katıl" else "Bilet Al")
                 }
             }
         }

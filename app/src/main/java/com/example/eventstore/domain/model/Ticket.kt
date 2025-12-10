@@ -15,5 +15,6 @@ data class Ticket(
     val eventClubId: String? = null,
     val eventClubName: String? = null,
     val eventDate: String? = null,
-    val eventLocation: String? = null
+    val eventLocation: String? = null,
+    val eventImageUrl: String? = null
 )

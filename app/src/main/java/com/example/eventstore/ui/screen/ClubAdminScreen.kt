@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -25,9 +26,10 @@ import coil.compose.AsyncImage
 import com.example.eventstore.domain.model.Product
 import com.example.eventstore.domain.model.Event
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.lifecycle.viewModelScope
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import com.example.eventstore.ui.viewmodel.ClubAdminViewModel
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -110,16 +112,24 @@ fun ClubAdminScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text(if (clubName.isNotEmpty()) clubName else "Kulüp Yönetimi") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color(0xFFFEFEFE),
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 actions = {
+                    IconButton(onClick = { /* TODO: Search action */ }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Ara"
+                        )
+                    }
                     TextButton(onClick = { 
-                        authViewModel.signOut()
-                        onLogout()
+                        authViewModel.viewModelScope.launch {
+                            authViewModel.signOut()
+                            onLogout()
+                        }
                     }) {
                         Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
@@ -127,7 +137,9 @@ fun ClubAdminScreen(
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = Color(0xFFFEFEFE)
+            ) {
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
                         selected = selectedTab == index,
@@ -191,7 +203,10 @@ fun ClubAdminScreen(
             }
             
             if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color(0xFF08A250)
+                )
             }
         }
     }

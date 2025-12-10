@@ -83,7 +83,7 @@ fun SplashScreen() {
             
             // Loading indicator
             CircularProgressIndicator(
-                color = Color.White,
+                color = Color(0xFF08A250),
                 strokeWidth = 3.dp,
                 modifier = Modifier.size(32.dp)
             )
