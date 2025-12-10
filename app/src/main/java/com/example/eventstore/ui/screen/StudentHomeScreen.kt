@@ -74,7 +74,8 @@ fun StudentHomeScreen(
             when {
                 isLoading -> {
                     CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color(0xFF08A250)
                     )
                 }
                 

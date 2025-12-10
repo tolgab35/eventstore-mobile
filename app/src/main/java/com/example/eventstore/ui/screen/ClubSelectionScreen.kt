@@ -68,7 +68,8 @@ fun ClubSelectionScreen(
                 isLoading -> {
                     // Loading state
                     CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color(0xFF08A250)
                     )
                 }
                 

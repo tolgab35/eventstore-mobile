@@ -123,7 +123,7 @@ fun PurchasesScreen(
                 contentAlignment = Alignment.Center
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = Color(0xFF08A250))
                 } else {
                     when (selectedTabIndex) {
                         0 -> {

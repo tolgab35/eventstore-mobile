@@ -170,7 +170,7 @@ fun PaymentScreen(
                 enabled = !isProcessing && cardNumber.isNotEmpty() && cvv.isNotEmpty()
             ) {
                 if (isProcessing) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                    CircularProgressIndicator(color = Color(0xFF08A250), modifier = Modifier.size(24.dp))
                 } else {
                     Text("Ödemeyi Tamamla", fontSize = 18.sp)
                 }

@@ -200,7 +200,10 @@ fun ClubAdminScreen(
             }
             
             if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color(0xFF08A250)
+                )
             }
         }
     }
