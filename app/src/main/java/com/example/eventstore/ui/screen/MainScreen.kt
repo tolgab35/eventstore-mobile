@@ -2,7 +2,7 @@ package com.example.eventstore.ui.screen
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,7 +17,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import org.koin.androidx.compose.koinViewModel
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Receipt
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 
@@ -210,7 +210,7 @@ sealed class BottomNavItem(
     val title: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 ) {
-    data object Home : BottomNavItem("home", "Ana Sayfa", Icons.Default.Home)
-    data object Tickets : BottomNavItem("my_tickets", "Aldıklarım", Icons.Default.List)
+    data object Home : BottomNavItem("home", "Kulüpler", Icons.Default.Groups)
+    data object Tickets : BottomNavItem("my_tickets", "Siparişler", Icons.Default.Receipt)
     data object Profile : BottomNavItem("profile", "Profil", Icons.Default.Person)
 }
