@@ -186,6 +186,7 @@ fun BottomNavigationBar(navController: NavHostController) {
         modifier = Modifier.height(65.dp)
     ) {
         items.forEach { item ->
+            val isSelected = currentDestination?.hierarchy?.any { it.route == item.route } == true
             NavigationBarItem(
                 icon = { 
                     Icon(
@@ -200,7 +201,7 @@ fun BottomNavigationBar(navController: NavHostController) {
                         modifier = Modifier.offset(y = (-4).dp)
                     ) 
                 },
-                selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
+                selected = isSelected,
                 onClick = {
                     navController.navigate(item.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
@@ -209,7 +210,14 @@ fun BottomNavigationBar(navController: NavHostController) {
                         launchSingleTop = true
                         restoreState = true
                     }
-                }
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color(0xFF08A045),
+                    selectedTextColor = Color(0xFF08A045),
+                    indicatorColor = Color.Transparent,
+                    unselectedIconColor = Color.Gray,
+                    unselectedTextColor = Color.Gray
+                )
             )
         }
     }
