@@ -206,12 +206,24 @@ fun RegisterScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !authState.isLoading,
+                        isError = email.isNotEmpty() && !isValidEmail(email),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
                         )
                     )
+                    
+                    // Email format error
+                    if (email.isNotEmpty() && !isValidEmail(email)) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Geçerli bir email adresi girin",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
             
                     Spacer(modifier = Modifier.height(16.dp))
                     
@@ -412,6 +424,14 @@ private fun isFormValid(
 ): Boolean {
     return fullName.isNotBlank() &&
             email.isNotBlank() &&
+            isValidEmail(email) &&
             password.length >= 6 &&
             password == confirmPassword
+}
+
+/**
+ * Email format validasyonu
+ */
+private fun isValidEmail(email: String): Boolean {
+    return android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()
 }
