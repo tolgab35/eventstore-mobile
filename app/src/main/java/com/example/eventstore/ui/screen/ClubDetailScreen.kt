@@ -49,8 +49,10 @@ fun ClubDetailScreen(
     clubId: String,
     onBackPressed: () -> Unit,
     onNavigateToPayment: (String, String, String, Double) -> Unit, // itemId, itemType, itemName, price
+    onNavigateToSuccess: () -> Unit = {},
     viewModel: ClubDetailViewModel = koinViewModel(),
-    authViewModel: AuthViewModel = koinViewModel()
+    authViewModel: AuthViewModel = koinViewModel(),
+    orderViewModel: OrderViewModel = koinViewModel()
 ) {
     val club by viewModel.club.collectAsState()
     val products by viewModel.products.collectAsState()
@@ -67,14 +69,50 @@ fun ClubDetailScreen(
         viewModel.loadClubDetails(clubId)
     }
 
+    // Listen for free event order completion
+    LaunchedEffect(Unit) {
+        orderViewModel.orderEvent.collect { event ->
+            when (event) {
+                is OrderEvent.Success -> {
+                    onNavigateToSuccess()
+                }
+                else -> {}
+            }
+        }
+    }
+
     // Helper to buy product
     fun buyProduct(product: Product) {
-        onNavigateToPayment(product.id, "product", product.name, product.price)
+        if (product.price == 0.0 && authState.userId != null) {
+            // Free product, directly place order
+            val item = OrderItemDto(
+                orderId = "",
+                productId = product.id,
+                eventId = null,
+                quantity = 1,
+                price = 0.0
+            )
+            orderViewModel.placeOrder(authState.userId!!, listOf(item), 0.0)
+        } else {
+            onNavigateToPayment(product.id, "product", product.name, product.price)
+        }
     }
 
     // Helper to buy ticket
     fun buyTicket(event: Event) {
-        onNavigateToPayment(event.id, "event", event.title, event.ticketPrice)
+        if (event.ticketPrice == 0.0 && authState.userId != null) {
+            // Free event, directly place order
+            val item = OrderItemDto(
+                orderId = "",
+                productId = null,
+                eventId = event.id,
+                quantity = 1,
+                price = 0.0
+            )
+            orderViewModel.placeOrder(authState.userId!!, listOf(item), 0.0)
+        } else {
+            onNavigateToPayment(event.id, "event", event.title, event.ticketPrice)
+        }
     }
     
     Scaffold(
@@ -339,7 +377,7 @@ fun ProductCard(product: Product, onBuy: () -> Unit) {
             
             // Product Price
             Text(
-                text = "${product.price} ₺",
+                text = if (product.price == 0.0) "Ücretsiz" else "${product.price} ₺",
                 style = MaterialTheme.typography.titleMedium,
                 color = Color(0xFF08A250),
                 fontWeight = FontWeight.Bold
@@ -358,11 +396,11 @@ fun ProductCard(product: Product, onBuy: () -> Unit) {
             ) {
                 Icon(
                     imageVector = Icons.Default.ShoppingCart,
-                    contentDescription = "Satın Al",
+                    contentDescription = if (product.price == 0.0) "Al" else "Satın Al",
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Satın Al", style = MaterialTheme.typography.bodySmall)
+                Text(if (product.price == 0.0) "Al" else "Satın Al", style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -465,7 +503,7 @@ fun EventCard(event: Event, onBuy: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${event.ticketPrice} ₺",
+                    text = if (event.ticketPrice == 0.0) "Ücretsiz" else "${event.ticketPrice} ₺",
                     style = MaterialTheme.typography.titleLarge,
                     color = Color(0xFF08A250),
                     fontWeight = FontWeight.Bold
@@ -478,11 +516,11 @@ fun EventCard(event: Event, onBuy: () -> Unit) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.DateRange,
-                        contentDescription = "Bilet Al",
+                        contentDescription = if (event.ticketPrice == 0.0) "Katıl" else "Bilet Al",
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Bilet Al")
+                    Text(if (event.ticketPrice == 0.0) "Katıl" else "Bilet Al")
                 }
             }
         }

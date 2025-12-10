@@ -59,7 +59,7 @@ fun EventCard(
                 
                 // Ticket Price
                 Text(
-                    text = "${event.ticketPrice} ₺",
+                    text = if (event.ticketPrice == 0.0) "Ücretsiz" else "${event.ticketPrice} ₺",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

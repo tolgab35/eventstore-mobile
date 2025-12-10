@@ -104,6 +104,11 @@ fun MainScreen(
                     },
                     onNavigateToPayment = { itemId, itemType, itemName, price ->
                         navController.navigate("payment/$itemId/$itemType/$itemName/$price")
+                    },
+                    onNavigateToSuccess = {
+                        navController.navigate("payment_success") {
+                            popUpTo("club_detail/{clubId}") { inclusive = false }
+                        }
                     }
                 )
             }

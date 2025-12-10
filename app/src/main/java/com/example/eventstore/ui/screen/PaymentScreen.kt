@@ -329,7 +329,7 @@ fun PaymentSuccessScreen(
         Spacer(modifier = Modifier.height(8.dp))
         
         Text(
-            text = "Siparişiniz başarıyla alındı. Ürünlerinizi ve biletlerinizi 'Aldıklarım' sayfasında görüntüleyebilirsiniz.",
+            text = "Siparişiniz başarıyla alındı. Ürünlerinizi ve biletlerinizi 'Siparişlerim' sayfasında görüntüleyebilirsiniz.",
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
