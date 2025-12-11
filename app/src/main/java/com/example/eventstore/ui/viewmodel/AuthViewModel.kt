@@ -298,8 +298,11 @@ class AuthViewModel : ViewModel() {
                 Log.d(TAG, "✅ Role updated successfully in database")
                 
                 // Local state'i güncelle
-                _authState.value = _authState.value.copy(userRole = newRole)
-                Log.d(TAG, "✅ Local auth state updated")
+                _authState.value = _authState.value.copy(
+                    userRole = newRole,
+                    managedClubId = managedClubId
+                )
+                Log.d(TAG, "✅ Local auth state updated - Role: ${newRole.value}, ManagedClubId: $managedClubId")
                 
                 onComplete(true)
                 

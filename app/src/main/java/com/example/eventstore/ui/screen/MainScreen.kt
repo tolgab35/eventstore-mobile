@@ -32,11 +32,20 @@ import androidx.navigation.navArgument
 @Composable
 fun MainScreen(
     onLogout: () -> Unit,
+    onNavigateToClubAdmin: () -> Unit = {},
     authViewModel: AuthViewModel = koinViewModel()
 ) {
     val navController = rememberNavController()
     
     val authState by authViewModel.authState.collectAsState()
+    
+    // Kullanıcının rolü CLUB_ADMIN'e değiştiğinde ClubAdmin ekranına yönlendir
+    LaunchedEffect(authState.userRole, authState.managedClubId) {
+        if (authState.userRole == com.example.eventstore.domain.model.UserRole.CLUB_ADMIN && 
+            authState.managedClubId != null) {
+            onNavigateToClubAdmin()
+        }
+    }
 
     Scaffold(
         bottomBar = {

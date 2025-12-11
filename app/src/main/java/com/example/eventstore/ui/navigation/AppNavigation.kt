@@ -150,6 +150,12 @@ fun AppNavigation(
                         // Tüm back stack'i temizle
                         popUpTo(0) { inclusive = true }
                     }
+                },
+                onNavigateToClubAdmin = {
+                    android.util.Log.d("AppNavigation", "🎯 Role changed to CLUB_ADMIN, navigating to ClubAdmin screen")
+                    navController.navigate(Screen.ClubAdmin.route) {
+                        popUpTo(Screen.Main.route) { inclusive = true }
+                    }
                 }
             )
         }
