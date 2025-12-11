@@ -11,17 +11,24 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
 import com.example.eventstore.domain.model.Product
 import com.example.eventstore.domain.model.Event
@@ -39,8 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-
-
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.BitmapFactory
 import java.text.SimpleDateFormat
@@ -49,12 +54,13 @@ import java.util.Locale
 import java.util.TimeZone
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
 
 /**
- * Club Admin Screen
+ * Club Admin Main Screen with Bottom Navigation
  * 
- * Kulüp yöneticisi için ana ekran.
- * Sekmeler: Ürünlerim, Etkinliklerim, QR Okut
+ * Kulüp yöneticisi için ana ekran - Bottom navigation bar ile Ürünler, Etkinlikler ve QR Okut ekranları arasında geçiş
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,12 +69,8 @@ fun ClubAdminScreen(
     authViewModel: AuthViewModel = koinViewModel(),
     clubAdminViewModel: ClubAdminViewModel = koinViewModel()
 ) {
+    val navController = rememberNavController()
     val authState by authViewModel.authState.collectAsState()
-    val products by clubAdminViewModel.products.collectAsState()
-    val events by clubAdminViewModel.events.collectAsState()
-    val adminMessage by clubAdminViewModel.message.collectAsState()
-    val isLoading by clubAdminViewModel.isLoading.collectAsState()
-    val clubName by clubAdminViewModel.clubName.collectAsState()
     
     // Auth Check
     LaunchedEffect(authState.isAuthenticated) {
@@ -87,21 +89,142 @@ fun ClubAdminScreen(
             clubAdminViewModel.loadClubName(it)
         }
     }
+
+    Scaffold(
+        bottomBar = {
+            ClubAdminBottomNavigationBar(navController = navController)
+        }
+    ) { paddingValues ->
+        NavHost(
+            navController = navController,
+            startDestination = ClubAdminNavItem.Products.route,
+            modifier = Modifier.padding(paddingValues)
+        ) {
+            composable(ClubAdminNavItem.Products.route) {
+                if (clubId != null) {
+                    ClubAdminProductsScreen(
+                        clubId = clubId,
+                        onLogout = onLogout,
+                        authViewModel = authViewModel,
+                        clubAdminViewModel = clubAdminViewModel
+                    )
+                }
+            }
+            composable(ClubAdminNavItem.Events.route) {
+                if (clubId != null) {
+                    ClubAdminEventsScreen(
+                        clubId = clubId,
+                        onLogout = onLogout,
+                        authViewModel = authViewModel,
+                        clubAdminViewModel = clubAdminViewModel
+                    )
+                }
+            }
+            composable(ClubAdminNavItem.QRScan.route) {
+                if (clubId != null) {
+                    ClubAdminQRScreen(
+                        clubId = clubId,
+                        clubAdminViewModel = clubAdminViewModel
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bottom Navigation Bar for Club Admin
+ */
+@Composable
+fun ClubAdminBottomNavigationBar(navController: NavHostController) {
+    val items = listOf(
+        ClubAdminNavItem.Products,
+        ClubAdminNavItem.Events,
+        ClubAdminNavItem.QRScan
+    )
     
-    // Tab state
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Ürünlerim", "Etkinliklerim", "QR Okut")
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
     
-    // Dialog state
+    NavigationBar(
+        containerColor = Color(0xFFFEFEFE),
+        modifier = Modifier
+            .height(65.dp)
+            .shadow(4.dp)
+    ) {
+        items.forEach { item ->
+            val isSelected = currentDestination?.hierarchy?.any { it.route == item.route } == true
+            
+            NavigationBarItem(
+                icon = { 
+                    Icon(
+                        item.icon, 
+                        contentDescription = item.title,
+                        modifier = Modifier.size(24.dp)
+                    ) 
+                },
+                label = { 
+                    Text(
+                        item.title,
+                        modifier = Modifier.offset(y = (-4).dp)
+                    ) 
+                },
+                selected = isSelected,
+                onClick = {
+                    navController.navigate(item.route) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color(0xFF08A045),
+                    selectedTextColor = Color(0xFF08A045),
+                    indicatorColor = Color.Transparent,
+                    unselectedIconColor = Color.Gray,
+                    unselectedTextColor = Color.Gray
+                )
+            )
+        }
+    }
+}
+
+/**
+ * Club Admin Navigation Items
+ */
+sealed class ClubAdminNavItem(
+    val route: String,
+    val title: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+) {
+    data object Products : ClubAdminNavItem("club_admin_products", "Ürünler", Icons.Default.ShoppingCart)
+    data object Events : ClubAdminNavItem("club_admin_events", "Etkinlikler", Icons.Default.DateRange)
+    data object QRScan : ClubAdminNavItem("club_admin_qr", "QR Okut", Icons.Default.QrCodeScanner)
+}
+
+/**
+ * Products Screen for Club Admin
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ClubAdminProductsScreen(
+    clubId: String,
+    onLogout: () -> Unit,
+    authViewModel: AuthViewModel,
+    clubAdminViewModel: ClubAdminViewModel
+) {
+    val products by clubAdminViewModel.products.collectAsState()
+    val adminMessage by clubAdminViewModel.message.collectAsState()
+    val isLoading by clubAdminViewModel.isLoading.collectAsState()
+    val clubName by clubAdminViewModel.clubName.collectAsState()
+    
     var showAddProductDialog by remember { mutableStateOf(false) }
-    var showAddEventDialog by remember { mutableStateOf(false) }
-    
-    // Delete Confirmation State
     var showDeleteDialog by remember { mutableStateOf(false) }
     var deleteAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var deleteConfirmationMessage by remember { mutableStateOf("") }
     
-    // Show snackbar for messages
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(adminMessage) {
         adminMessage?.let {
@@ -113,7 +236,8 @@ fun ClubAdminScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(if (clubName.isNotEmpty()) clubName else "Kulüp Yönetimi") },
+                title = { Text(if (clubName.isNotEmpty()) clubName else "Ürünler") },
+                modifier = Modifier.shadow(4.dp),
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE),
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -136,37 +260,9 @@ fun ClubAdminScreen(
                 }
             )
         },
-        bottomBar = {
-            NavigationBar(
-                containerColor = Color(0xFFFEFEFE)
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        label = { Text(title) },
-                        icon = {
-                            when (index) {
-                                0 -> Icon(Icons.Filled.ShoppingCart, contentDescription = null)
-                                1 -> Icon(Icons.Filled.DateRange, contentDescription = null)
-                                2 -> Icon(Icons.Filled.Search, contentDescription = null)
-                            }
-                        }
-                    )
-                }
-            }
-        },
         floatingActionButton = {
-            if (clubId != null) { 
-                if (selectedTab == 0) {
-                     FloatingActionButton(onClick = { showAddProductDialog = true }) {
-                        Icon(Icons.Filled.Add, contentDescription = "Ürün Ekle")
-                    }
-                } else if (selectedTab == 1) {
-                     FloatingActionButton(onClick = { showAddEventDialog = true }) {
-                        Icon(Icons.Filled.Add, contentDescription = "Etkinlik Ekle")
-                    }
-                }
+            FloatingActionButton(onClick = { showAddProductDialog = true }) {
+                Icon(Icons.Filled.Add, contentDescription = "Ürün Ekle")
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
@@ -176,31 +272,14 @@ fun ClubAdminScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (clubId == null) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Yönetilen kulüp bilgisi bulunamadı. Lütfen giriş yapın.")
+            ProductsTab(
+                products = products,
+                onDelete = { productId -> 
+                    deleteAction = { clubAdminViewModel.deleteProduct(clubId, productId) }
+                    deleteConfirmationMessage = "Bu ürünü silmek istediğinize emin misiniz?"
+                    showDeleteDialog = true
                 }
-            } else {
-                when (selectedTab) {
-                    0 -> ProductsTab(
-                        products = products,
-                        onDelete = { productId -> 
-                            deleteAction = { clubAdminViewModel.deleteProduct(clubId, productId) }
-                            deleteConfirmationMessage = "Bu ürünü silmek istediğinize emin misiniz?"
-                            showDeleteDialog = true
-                        }
-                    )
-                    1 -> EventsTab(
-                        events = events,
-                        onDelete = { eventId -> 
-                            deleteAction = { clubAdminViewModel.deleteEvent(clubId, eventId) }
-                            deleteConfirmationMessage = "Bu etkinliği silmek istediğinize emin misiniz?"
-                            showDeleteDialog = true
-                        }
-                    )
-                    2 -> QRScanTab(clubId, clubAdminViewModel)
-                }
-            }
+            )
             
             if (isLoading) {
                 CircularProgressIndicator(
@@ -210,8 +289,6 @@ fun ClubAdminScreen(
             }
         }
     }
-    
-
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -234,7 +311,7 @@ fun ClubAdminScreen(
         )
     }
 
-    if (showAddProductDialog && clubId != null) {
+    if (showAddProductDialog) {
         AddProductDialog(
             onDismiss = { showAddProductDialog = false },
             onAdd = { name, price, imageBytes ->
@@ -243,8 +320,116 @@ fun ClubAdminScreen(
             }
         )
     }
+}
 
-    if (showAddEventDialog && clubId != null) {
+/**
+ * Events Screen for Club Admin
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ClubAdminEventsScreen(
+    clubId: String,
+    onLogout: () -> Unit,
+    authViewModel: AuthViewModel,
+    clubAdminViewModel: ClubAdminViewModel
+) {
+    val events by clubAdminViewModel.events.collectAsState()
+    val adminMessage by clubAdminViewModel.message.collectAsState()
+    val isLoading by clubAdminViewModel.isLoading.collectAsState()
+    val clubName by clubAdminViewModel.clubName.collectAsState()
+    
+    var showAddEventDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var deleteAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var deleteConfirmationMessage by remember { mutableStateOf("") }
+    
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(adminMessage) {
+        adminMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            clubAdminViewModel.clearMessage()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(if (clubName.isNotEmpty()) clubName else "Etkinlikler") },
+                modifier = Modifier.shadow(4.dp),
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color(0xFFFEFEFE),
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                actions = {
+                    IconButton(onClick = { /* TODO: Search action */ }) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Ara"
+                        )
+                    }
+                    TextButton(onClick = { 
+                        authViewModel.viewModelScope.launch {
+                            authViewModel.signOut()
+                            onLogout()
+                        }
+                    }) {
+                        Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showAddEventDialog = true }) {
+                Icon(Icons.Filled.Add, contentDescription = "Etkinlik Ekle")
+            }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            EventsTab(
+                events = events,
+                onDelete = { eventId -> 
+                    deleteAction = { clubAdminViewModel.deleteEvent(clubId, eventId) }
+                    deleteConfirmationMessage = "Bu etkinliği silmek istediğinize emin misiniz?"
+                    showDeleteDialog = true
+                }
+            )
+            
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color(0xFF08A250)
+                )
+            }
+        }
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Silme Onayı") },
+            text = { Text(deleteConfirmationMessage) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteAction?.invoke()
+                    showDeleteDialog = false
+                }) {
+                    Text("Sil", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("İptal")
+                }
+            }
+        )
+    }
+
+    if (showAddEventDialog) {
         AddEventDialog(
             onDismiss = { showAddEventDialog = false },
             onAdd = { title, description, date, location, price, imageBytes ->
@@ -253,6 +438,21 @@ fun ClubAdminScreen(
             }
         )
     }
+}
+
+/**
+ * QR Scan Screen for Club Admin
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ClubAdminQRScreen(
+    clubId: String,
+    clubAdminViewModel: ClubAdminViewModel
+) {
+    QRScanScreen(
+        clubId = clubId,
+        viewModel = clubAdminViewModel
+    )
 }
 
 @Composable
@@ -605,14 +805,6 @@ fun AddEventDialog(
             DatePicker(state = datePickerState)
         }
     }
-}
-
-@Composable
-fun QRScanTab(clubId: String, viewModel: ClubAdminViewModel) {
-    QRScanScreen(
-        clubId = clubId,
-        viewModel = viewModel
-    )
 }
 
 @Composable
