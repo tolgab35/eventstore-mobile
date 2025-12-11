@@ -255,7 +255,7 @@ fun ClubAdminProductsScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(if (clubName.isNotEmpty()) clubName else "Ürünler") },
+                title = { Text("Ürünler") },
                 modifier = Modifier.shadow(4.dp),
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE),
@@ -267,14 +267,6 @@ fun ClubAdminProductsScreen(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Ara"
                         )
-                    }
-                    TextButton(onClick = { 
-                        authViewModel.viewModelScope.launch {
-                            authViewModel.signOut()
-                            onLogout()
-                        }
-                    }) {
-                        Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
             )
@@ -373,7 +365,7 @@ fun ClubAdminEventsScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(if (clubName.isNotEmpty()) clubName else "Etkinlikler") },
+                title = { Text("Etkinlikler") },
                 modifier = Modifier.shadow(4.dp),
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE),
@@ -385,14 +377,6 @@ fun ClubAdminEventsScreen(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Ara"
                         )
-                    }
-                    TextButton(onClick = { 
-                        authViewModel.viewModelScope.launch {
-                            authViewModel.signOut()
-                            onLogout()
-                        }
-                    }) {
-                        Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
             )
