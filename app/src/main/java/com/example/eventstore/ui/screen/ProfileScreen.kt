@@ -48,6 +48,13 @@ fun ProfileScreen(
     var showRoleDialog by remember { mutableStateOf(false) }
     var isUpdatingRole by remember { mutableStateOf(false) }
 
+    // Logout navigation should happen after auth state is cleared
+    LaunchedEffect(authState.isAuthenticated) {
+        if (!authState.isAuthenticated) {
+            onLogout()
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -62,7 +69,6 @@ fun ProfileScreen(
                     IconButton(onClick = {
                         authViewModel.viewModelScope.launch {
                             authViewModel.signOut()
-                            onLogout()
                         }
                     }) {
                         Icon(
