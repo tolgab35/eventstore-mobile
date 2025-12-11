@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -66,6 +67,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 @Composable
 fun ClubAdminScreen(
     onLogout: () -> Unit,
+    onNavigateBackToMain: () -> Unit = {},
     authViewModel: AuthViewModel = koinViewModel(),
     clubAdminViewModel: ClubAdminViewModel = koinViewModel()
 ) {
@@ -76,6 +78,14 @@ fun ClubAdminScreen(
     LaunchedEffect(authState.isAuthenticated) {
         if (!authState.isAuthenticated) {
             onLogout()
+        }
+    }
+    
+    // Role Check - Kullanıcı artık CLUB_ADMIN değilse MainScreen'e yönlendir
+    LaunchedEffect(authState.userRole) {
+        if (authState.userRole != com.example.eventstore.domain.model.UserRole.CLUB_ADMIN) {
+            android.util.Log.d("ClubAdminScreen", "🔄 User role changed to ${authState.userRole}, navigating back to main")
+            onNavigateBackToMain()
         }
     }
     
@@ -128,6 +138,13 @@ fun ClubAdminScreen(
                     )
                 }
             }
+            composable(ClubAdminNavItem.Profile.route) {
+                ProfileScreen(
+                    authViewModel = authViewModel,
+                    onLogout = onLogout,
+                    onNavigateToClubSelection = { /* Kulüp yöneticisi zaten bir kulüp yönetiyor */ }
+                )
+            }
         }
     }
 }
@@ -140,7 +157,8 @@ fun ClubAdminBottomNavigationBar(navController: NavHostController) {
     val items = listOf(
         ClubAdminNavItem.Products,
         ClubAdminNavItem.Events,
-        ClubAdminNavItem.QRScan
+        ClubAdminNavItem.QRScan,
+        ClubAdminNavItem.Profile
     )
     
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -202,6 +220,7 @@ sealed class ClubAdminNavItem(
     data object Products : ClubAdminNavItem("club_admin_products", "Ürünler", Icons.Default.ShoppingCart)
     data object Events : ClubAdminNavItem("club_admin_events", "Etkinlikler", Icons.Default.DateRange)
     data object QRScan : ClubAdminNavItem("club_admin_qr", "QR Okut", Icons.Default.QrCodeScanner)
+    data object Profile : ClubAdminNavItem("club_admin_profile", "Profil", Icons.Default.Person)
 }
 
 /**

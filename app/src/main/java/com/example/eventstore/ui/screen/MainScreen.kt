@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -74,6 +75,14 @@ fun MainScreen(
             composable(BottomNavItem.Tickets.route) {
                 if (authState.userId != null) {
                     com.example.eventstore.ui.screen.PurchasesScreen(userId = authState.userId!!)
+                } else {
+                    // Fallback ekran - userId yüklenirken
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Color(0xFF08A250))
+                    }
                 }
             }
             composable(BottomNavItem.Profile.route) {

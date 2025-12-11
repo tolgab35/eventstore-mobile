@@ -169,6 +169,12 @@ fun AppNavigation(
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }
                     }
+                },
+                onNavigateBackToMain = {
+                    android.util.Log.d("AppNavigation", "🎯 Role changed back to STUDENT, navigating to Main screen")
+                    navController.navigate(Screen.Main.route) {
+                        popUpTo(Screen.ClubAdmin.route) { inclusive = true }
+                    }
                 }
             )
         }
