@@ -305,7 +305,9 @@ fun ClubAdminProductsScreen(
             onClick = { showAddProductDialog = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .padding(16.dp),
+            containerColor = Color(0xFF08A250),
+            contentColor = Color.White
         ) {
             Icon(Icons.Filled.Add, contentDescription = "Ürün Ekle")
         }
@@ -424,7 +426,9 @@ fun ClubAdminEventsScreen(
             onClick = { showAddEventDialog = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .padding(16.dp),
+            containerColor = Color(0xFF08A250),
+            contentColor = Color.White
         ) {
             Icon(Icons.Filled.Add, contentDescription = "Etkinlik Ekle")
         }
@@ -786,8 +790,8 @@ fun AddEventDialog(
                             )
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Resim Seç (Opsiyonel)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Filled.Add, contentDescription = null, tint = Color(0xFF08A250))
+                                Text("Resim Seç (Opsiyonel)", color = Color(0xFF08A250))
                             }
                         }
                     }
@@ -797,7 +801,12 @@ fun AddEventDialog(
                         value = title,
                         onValueChange = { title = it },
                         label = { Text("Etkinlik Adı") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF08A250),
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            focusedLabelColor = Color(0xFF08A250)
+                        )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -806,7 +815,12 @@ fun AddEventDialog(
                         onValueChange = { description = it },
                         label = { Text("Açıklama") },
                         modifier = Modifier.fillMaxWidth(),
-                        minLines = 3
+                        minLines = 3,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF08A250),
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            focusedLabelColor = Color(0xFF08A250)
+                        )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -831,7 +845,7 @@ fun AddEventDialog(
                                 disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             ),
                             trailingIcon = {
-                                Icon(Icons.Filled.DateRange, contentDescription = "Tarih Seç")
+                                Icon(Icons.Filled.DateRange, contentDescription = "Tarih Seç", tint = Color(0xFF08A250))
                             }
                         )
                     }
@@ -841,7 +855,12 @@ fun AddEventDialog(
                         value = location,
                         onValueChange = { location = it },
                         label = { Text("Konum") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF08A250),
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            focusedLabelColor = Color(0xFF08A250)
+                        )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -850,7 +869,12 @@ fun AddEventDialog(
                         onValueChange = { priceStr = it },
                         label = { Text("Bilet Fiyatı (TL)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF08A250),
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            focusedLabelColor = Color(0xFF08A250)
+                        )
                     )
 
                     if (showError) {
@@ -869,20 +893,26 @@ fun AddEventDialog(
                         horizontalArrangement = Arrangement.End
                     ) {
                         TextButton(onClick = onDismiss) {
-                            Text("İptal")
+                            Text("İptal", color = Color.Gray)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Button(onClick = {
-                            val price = priceStr.toDoubleOrNull()
-                            if (title.isNotBlank() && price != null && date.isNotBlank()) {
-                                val imageBytes = imageUri?.let { uri ->
-                                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        Button(
+                            onClick = {
+                                val price = priceStr.toDoubleOrNull()
+                                if (title.isNotBlank() && price != null && date.isNotBlank()) {
+                                    val imageBytes = imageUri?.let { uri ->
+                                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                    }
+                                    onAdd(title, description, date, location, price, imageBytes)
+                                } else {
+                                    showError = true
                                 }
-                                onAdd(title, description, date, location, price, imageBytes)
-                            } else {
-                                showError = true
-                            }
-                        }) {
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF08A250),
+                                contentColor = Color.White
+                            )
+                        ) {
                             Text("Oluştur")
                         }
                     }
@@ -901,13 +931,21 @@ fun AddEventDialog(
                             date = dateFormatter.format(selectedDate)
                         }
                         showDatePicker = false
-                    }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFF08A250)
+                    )
                 ) {
                     Text("Tamam")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(
+                    onClick = { showDatePicker = false },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color.Gray
+                    )
+                ) {
                     Text("İptal")
                 }
             }
@@ -974,8 +1012,8 @@ fun AddProductDialog(
                         )
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("Resim Seç (Opsiyonel)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Filled.Add, contentDescription = null, tint = Color(0xFF08A250))
+                            Text("Resim Seç (Opsiyonel)", color = Color(0xFF08A250))
                         }
                     }
                 }
@@ -985,7 +1023,12 @@ fun AddProductDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Ürün Adı") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF08A250),
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        focusedLabelColor = Color(0xFF08A250)
+                    )
                 )
                 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -995,7 +1038,12 @@ fun AddProductDialog(
                     onValueChange = { priceStr = it },
                     label = { Text("Fiyat (TL)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF08A250),
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        focusedLabelColor = Color(0xFF08A250)
+                    )
                 )
                 
                 if (showError) {
@@ -1014,20 +1062,26 @@ fun AddProductDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("İptal")
+                        Text("İptal", color = Color.Gray)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Button(onClick = {
-                        val price = priceStr.toDoubleOrNull()
-                        if (name.isNotBlank() && price != null) {
-                            val imageBytes = imageUri?.let { uri ->
-                                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    Button(
+                        onClick = {
+                            val price = priceStr.toDoubleOrNull()
+                            if (name.isNotBlank() && price != null) {
+                                val imageBytes = imageUri?.let { uri ->
+                                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                }
+                                onAdd(name, price, imageBytes)
+                            } else {
+                                showError = true
                             }
-                            onAdd(name, price, imageBytes)
-                        } else {
-                            showError = true
-                        }
-                    }) {
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF08A250),
+                            contentColor = Color.White
+                        )
+                    ) {
                         Text("Ekle")
                     }
                 }
