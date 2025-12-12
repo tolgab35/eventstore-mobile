@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.EventStore" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.EventStore" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="colorPrimary">@color/eventstore_green</item>
+        <item name="colorPrimaryDark">@color/eventstore_green</item>
+        <item name="colorAccent">@color/eventstore_green</item>
+    </style>
 </resources>

@@ -80,12 +80,19 @@ fun QRScanScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Filled.QrCodeScanner,
-                contentDescription = null,
-                modifier = Modifier.size(120.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+            Box(
+                modifier = Modifier
+                    .size(120.dp)
+                    .background(Color(0xFF08A250), shape = RoundedCornerShape(32.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.QrCodeScanner,
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp),
+                    tint = Color.White
+                )
+            }
             
             Spacer(modifier = Modifier.height(32.dp))
             
@@ -93,7 +100,7 @@ fun QRScanScreen(
                 text = "Bilet Kontrolü",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = Color(0xFF08A250)
             )
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -118,11 +125,12 @@ fun QRScanScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF08A250))
             ) {
-                Icon(Icons.Filled.CameraAlt, contentDescription = null)
+                Icon(Icons.Filled.CameraAlt, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Kamerayı Aç", style = MaterialTheme.typography.titleMedium)
+                Text("Kamerayı Aç", style = MaterialTheme.typography.titleMedium, color = Color.White)
             }
         }
     } else {
