@@ -27,6 +27,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import com.example.eventstore.data.remote.dto.OrderItemDto
 import com.example.eventstore.ui.viewmodel.OrderEvent
 import com.example.eventstore.ui.viewmodel.OrderViewModel
@@ -67,36 +70,38 @@ fun PaymentScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { 
-                    Text(
-                        "Ödeme Yap",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 20.sp
-                    ) 
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackPressed) {
-                        Icon(
-                            Icons.Default.ArrowBack, 
-                            contentDescription = "Geri",
-                            tint = Color(0xFF08A250)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color.White
-                )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF5F5F5))
+    ) {
+        CenterAlignedTopAppBar(
+            title = { 
+                Text(
+                    "Ödeme Yap",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 20.sp
+                ) 
+            },
+            navigationIcon = {
+                IconButton(onClick = onBackPressed) {
+                    Icon(
+                        Icons.Default.ArrowBack, 
+                        contentDescription = "Geri",
+                        tint = Color(0xFF08A250)
+                    )
+                }
+            },
+            windowInsets = WindowInsets.statusBars,
+            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                containerColor = Color.White
             )
-        },
-        containerColor = Color(0xFFF5F5F5)
-    ) { padding ->
+        )
+        
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
             // Amount Summary Card with Gradient

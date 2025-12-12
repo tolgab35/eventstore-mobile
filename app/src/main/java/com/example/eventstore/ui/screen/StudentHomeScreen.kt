@@ -20,6 +20,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import coil.compose.AsyncImage
 import com.example.eventstore.domain.model.Club
 import com.example.eventstore.ui.viewmodel.ClubViewModel
@@ -46,30 +49,29 @@ fun StudentHomeScreen(
         clubViewModel.loadClubs()
     }
     
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Kulüpler") },
-                modifier = Modifier.shadow(4.dp),
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color(0xFFFEFEFE),
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                actions = {
-                    IconButton(onClick = { /* TODO: Search action */ }) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Ara"
-                        )
-                    }
+    Column(modifier = Modifier.fillMaxSize()) {
+        CenterAlignedTopAppBar(
+            title = { Text("Kulüpler") },
+            modifier = Modifier.shadow(4.dp),
+            windowInsets = WindowInsets.statusBars,
+            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                containerColor = Color(0xFFFEFEFE),
+                titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ),
+            actions = {
+                IconButton(onClick = { /* TODO: Search action */ }) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Ara"
+                    )
                 }
-            )
-        }
-    ) { paddingValues ->
+            }
+        )
+        
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .weight(1f)
         ) {
             when {
                 isLoading -> {

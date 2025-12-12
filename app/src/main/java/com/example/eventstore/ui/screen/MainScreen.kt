@@ -15,6 +15,9 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -57,12 +60,15 @@ fun MainScreen(
             if (currentRoute != "club_selection" && currentRoute?.startsWith("payment") != true) {
                 BottomNavigationBar(navController = navController)
             }
-        }
+        },
+        contentWindowInsets = WindowInsets(0.dp)
     ) { paddingValues ->
         NavHost(
             navController = navController,
             startDestination = BottomNavItem.Home.route,
-            modifier = Modifier.padding(paddingValues)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
         ) {
             composable(BottomNavItem.Home.route) {
                 StudentHomeScreen(
@@ -208,9 +214,8 @@ fun BottomNavigationBar(navController: NavHostController) {
     
     NavigationBar(
         containerColor = Color(0xFFFEFEFE),
-        modifier = Modifier
-            .height(65.dp)
-            .shadow(4.dp)
+        modifier = Modifier.shadow(4.dp),
+        windowInsets = WindowInsets.navigationBars
     ) {
         items.forEach { item ->
             // Kulüp detay ekranı home grubuna ait, o yüzden home seçili olmalı

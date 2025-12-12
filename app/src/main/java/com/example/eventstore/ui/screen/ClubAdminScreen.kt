@@ -58,6 +58,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 
 /**
  * Club Admin Main Screen with Bottom Navigation
@@ -104,12 +107,15 @@ fun ClubAdminScreen(
     Scaffold(
         bottomBar = {
             ClubAdminBottomNavigationBar(navController = navController)
-        }
+        },
+        contentWindowInsets = WindowInsets(0.dp)
     ) { paddingValues ->
         NavHost(
             navController = navController,
             startDestination = ClubAdminNavItem.Products.route,
-            modifier = Modifier.padding(paddingValues)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
         ) {
             composable(ClubAdminNavItem.Products.route) {
                 if (clubId != null) {
@@ -167,9 +173,8 @@ fun ClubAdminBottomNavigationBar(navController: NavHostController) {
     
     NavigationBar(
         containerColor = Color(0xFFFEFEFE),
-        modifier = Modifier
-            .height(65.dp)
-            .shadow(4.dp)
+        modifier = Modifier.shadow(4.dp),
+        windowInsets = WindowInsets.navigationBars
     ) {
         items.forEach { item ->
             val isSelected = currentDestination?.hierarchy?.any { it.route == item.route } == true
@@ -253,11 +258,12 @@ fun ClubAdminProductsScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             CenterAlignedTopAppBar(
                 title = { Text("Ürünler") },
                 modifier = Modifier.shadow(4.dp),
+                windowInsets = WindowInsets.statusBars,
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE),
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -271,35 +277,43 @@ fun ClubAdminProductsScreen(
                     }
                 }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showAddProductDialog = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Ürün Ekle")
-            }
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            ProductsTab(
-                products = products,
-                onDelete = { productId -> 
-                    deleteAction = { clubAdminViewModel.deleteProduct(clubId, productId) }
-                    deleteConfirmationMessage = "Bu ürünü silmek istediğinize emin misiniz?"
-                    showDeleteDialog = true
-                }
-            )
             
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = Color(0xFF08A250)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+            ) {
+                ProductsTab(
+                    products = products,
+                    onDelete = { productId -> 
+                        deleteAction = { clubAdminViewModel.deleteProduct(clubId, productId) }
+                        deleteConfirmationMessage = "Bu ürünü silmek istediğinize emin misiniz?"
+                        showDeleteDialog = true
+                    }
                 )
+                
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color(0xFF08A250)
+                    )
+                }
             }
         }
+        
+        FloatingActionButton(
+            onClick = { showAddProductDialog = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = "Ürün Ekle")
+        }
+        
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 
     if (showDeleteDialog) {
@@ -363,11 +377,12 @@ fun ClubAdminEventsScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             CenterAlignedTopAppBar(
                 title = { Text("Etkinlikler") },
                 modifier = Modifier.shadow(4.dp),
+                windowInsets = WindowInsets.statusBars,
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color(0xFFFEFEFE),
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -381,35 +396,43 @@ fun ClubAdminEventsScreen(
                     }
                 }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showAddEventDialog = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Etkinlik Ekle")
-            }
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            EventsTab(
-                events = events,
-                onDelete = { eventId -> 
-                    deleteAction = { clubAdminViewModel.deleteEvent(clubId, eventId) }
-                    deleteConfirmationMessage = "Bu etkinliği silmek istediğinize emin misiniz?"
-                    showDeleteDialog = true
-                }
-            )
             
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = Color(0xFF08A250)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+            ) {
+                EventsTab(
+                    events = events,
+                    onDelete = { eventId -> 
+                        deleteAction = { clubAdminViewModel.deleteEvent(clubId, eventId) }
+                        deleteConfirmationMessage = "Bu etkinliği silmek istediğinize emin misiniz?"
+                        showDeleteDialog = true
+                    }
                 )
+                
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color(0xFF08A250)
+                    )
+                }
             }
         }
+        
+        FloatingActionButton(
+            onClick = { showAddEventDialog = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = "Etkinlik Ekle")
+        }
+        
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 
     if (showDeleteDialog) {

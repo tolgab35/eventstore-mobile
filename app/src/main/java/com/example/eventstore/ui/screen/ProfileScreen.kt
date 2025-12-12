@@ -27,6 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewModelScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import com.example.eventstore.domain.model.UserRole
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import kotlinx.coroutines.launch
@@ -55,36 +58,34 @@ fun ProfileScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Profilim") },
-                modifier = Modifier.shadow(4.dp),
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color(0xFFFEFEFE), 
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                actions = {
-                    IconButton(onClick = {
-                        authViewModel.viewModelScope.launch {
-                            authViewModel.signOut()
-                        }
-                    }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = "Çıkış Yap",
-                            tint = MaterialTheme.colorScheme.error
-                        )
+    Column(modifier = Modifier.fillMaxSize()) {
+        CenterAlignedTopAppBar(
+            title = { Text("Profilim") },
+            modifier = Modifier.shadow(4.dp),
+            windowInsets = WindowInsets.statusBars,
+            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                containerColor = Color(0xFFFEFEFE), 
+                titleContentColor = MaterialTheme.colorScheme.onBackground
+            ),
+            actions = {
+                IconButton(onClick = {
+                    authViewModel.viewModelScope.launch {
+                        authViewModel.signOut()
                     }
+                }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = "Çıkış Yap",
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
-            )
-        }
-    ) { paddingValues ->
+            }
+        )
+        
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .weight(1f)
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally

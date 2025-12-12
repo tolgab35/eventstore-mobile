@@ -17,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
 import androidx.lifecycle.viewModelScope
 import com.example.eventstore.domain.model.Club
 import com.example.eventstore.domain.model.UserProfile
@@ -58,10 +61,11 @@ fun AdminScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             CenterAlignedTopAppBar(
                 title = { Text("Sistem Yönetimi") },
+                windowInsets = WindowInsets.statusBars,
                 actions = {
                     TextButton(onClick = { 
                         authViewModel.viewModelScope.launch {
@@ -77,11 +81,39 @@ fun AdminScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = Color(0xFFFEFEFE)
+            
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
             ) {
+                when (selectedTab) {
+                    0 -> ClubsListTab(
+                        clubs = clubs,
+                        onItemClick = onNavigateToClubDetail,
+                        onDeleteClick = { adminViewModel.deleteClub(it) }
+                    )
+                    1 -> AddClubTab(
+                        onAddClub = { name, desc, logo ->
+                            adminViewModel.addClub(name, desc, logo)
+                            selectedTab = 0 // Listeye dön
+                        }
+                    )
+                    2 -> UsersListTab(users = users)
+                }
+
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color(0xFF08A250)
+                    )
+                }
+            }
+            
+        NavigationBar(
+            containerColor = Color(0xFFFEFEFE),
+            windowInsets = WindowInsets.navigationBars
+        ) {
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
                         selected = selectedTab == index,
@@ -97,36 +129,12 @@ fun AdminScreen(
                     )
                 }
             }
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            when (selectedTab) {
-                0 -> ClubsListTab(
-                    clubs = clubs,
-                    onItemClick = onNavigateToClubDetail,
-                    onDeleteClick = { adminViewModel.deleteClub(it) }
-                )
-                1 -> AddClubTab(
-                    onAddClub = { name, desc, logo ->
-                        adminViewModel.addClub(name, desc, logo)
-                        selectedTab = 0 // Listeye dön
-                    }
-                )
-                2 -> UsersListTab(users = users)
-            }
-
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = Color(0xFF08A250)
-                )
-            }
         }
+        
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 

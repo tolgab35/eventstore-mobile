@@ -12,6 +12,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import org.koin.androidx.compose.koinViewModel
 
@@ -27,30 +30,29 @@ fun HomeScreen(
 ) {
     val authState by authViewModel.authState.collectAsState()
     
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("EventStore") },
-                modifier = Modifier.shadow(4.dp),
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color(0xFFFEFEFE),
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                actions = {
-                    IconButton(onClick = { /* TODO: Search action */ }) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Ara"
-                        )
-                    }
+    Column(modifier = Modifier.fillMaxSize()) {
+        CenterAlignedTopAppBar(
+            title = { Text("EventStore") },
+            modifier = Modifier.shadow(4.dp),
+            windowInsets = WindowInsets.statusBars,
+            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                containerColor = Color(0xFFFEFEFE),
+                titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ),
+            actions = {
+                IconButton(onClick = { /* TODO: Search action */ }) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Ara"
+                    )
                 }
-            )
-        }
-    ) { paddingValues ->
+            }
+        )
+        
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .weight(1f)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

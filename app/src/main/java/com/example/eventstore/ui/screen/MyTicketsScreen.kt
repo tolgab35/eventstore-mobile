@@ -22,6 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import coil.compose.AsyncImage
 import com.example.eventstore.domain.model.PurchasedProduct
 import com.example.eventstore.ui.viewmodel.PurchasesViewModel
@@ -47,29 +50,28 @@ fun PurchasesScreen(
         viewModel.loadData(userId)
     }
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Siparişler") },
-                modifier = Modifier.shadow(4.dp),
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color(0xFFFEFEFE)
-                ),
-                actions = {
-                    IconButton(onClick = { /* TODO: Search action */ }) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Ara"
-                        )
-                    }
+    Column(modifier = Modifier.fillMaxSize()) {
+        CenterAlignedTopAppBar(
+            title = { Text("Siparişler") },
+            modifier = Modifier.shadow(4.dp),
+            windowInsets = WindowInsets.statusBars,
+            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                containerColor = Color(0xFFFEFEFE)
+            ),
+            actions = {
+                IconButton(onClick = { /* TODO: Search action */ }) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Ara"
+                    )
                 }
-            )
-        }
-    ) { paddingValues ->
+            }
+        )
+        
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .weight(1f)
         ) {
             
             Column {
