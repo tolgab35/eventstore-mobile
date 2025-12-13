@@ -1,6 +1,7 @@
 package com.example.eventstore.ui.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -319,22 +321,13 @@ fun ClubAdminProductsScreen(
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Silme Onayı") },
-            text = { Text(deleteConfirmationMessage) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleteAction?.invoke()
-                    showDeleteDialog = false
-                }) {
-                    Text("Sil", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("İptal")
-                }
+        DeleteConfirmationDialog(
+            title = "Silme Onayı",
+            message = deleteConfirmationMessage,
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = {
+                deleteAction?.invoke()
+                showDeleteDialog = false
             }
         )
     }
@@ -440,22 +433,13 @@ fun ClubAdminEventsScreen(
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Silme Onayı") },
-            text = { Text(deleteConfirmationMessage) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleteAction?.invoke()
-                    showDeleteDialog = false
-                }) {
-                    Text("Sil", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("İptal")
-                }
+        DeleteConfirmationDialog(
+            title = "Silme Onayı",
+            message = deleteConfirmationMessage,
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = {
+                deleteAction?.invoke()
+                showDeleteDialog = false
             }
         )
     }
@@ -1085,6 +1069,104 @@ fun AddProductDialog(
                         )
                     ) {
                         Text("Ekle")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DeleteConfirmationDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val primaryGreen = Color(0xFF08A250)
+    
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .shadow(8.dp, RoundedCornerShape(24.dp)),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Title with theme color
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = primaryGreen
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                // Decorative line under title
+                Box(
+                    modifier = Modifier
+                        .width(60.dp)
+                        .height(3.dp)
+                        .background(primaryGreen, RoundedCornerShape(2.dp))
+                )
+                
+                Spacer(modifier = Modifier.height(20.dp))
+                
+                // Message
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.Black,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                
+                Spacer(modifier = Modifier.height(28.dp))
+                
+                // Action buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = primaryGreen
+                        )
+                    ) {
+                        Text(
+                            text = "İptal",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.width(12.dp))
+                    
+                    Button(
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 4.dp,
+                            pressedElevation = 2.dp
+                        )
+                    ) {
+                        Text(
+                            text = "Sil",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
