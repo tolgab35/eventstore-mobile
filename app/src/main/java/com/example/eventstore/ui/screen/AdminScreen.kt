@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -95,13 +96,17 @@ fun AdminScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 actions = {
-                    TextButton(onClick = { 
+                    IconButton(onClick = { 
                         authViewModel.viewModelScope.launch {
                             authViewModel.signOut()
                             onLogout()
                         }
                     }) {
-                        Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                            contentDescription = "Çıkış Yap",
+                            tint = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             )
