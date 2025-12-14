@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.lifecycle.viewModelScope
 import com.example.eventstore.domain.model.Club
 import com.example.eventstore.domain.model.UserProfile
@@ -124,20 +125,39 @@ fun AdminScreen(
             
         NavigationBar(
             containerColor = Color(0xFFFEFEFE),
+            modifier = Modifier.shadow(4.dp),
             windowInsets = WindowInsets.navigationBars
         ) {
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        label = { Text(title) },
+                        label = { 
+                            Text(
+                                title,
+                                modifier = Modifier.offset(y = (-4).dp)
+                            ) 
+                        },
                         icon = {
-                            when (index) {
-                                0 -> Icon(Icons.Filled.Home, contentDescription = null)
-                                1 -> Icon(Icons.Filled.Add, contentDescription = null)
-                                2 -> Icon(Icons.Filled.Person, contentDescription = null)
+                            val icon = when (index) {
+                                0 -> Icons.Filled.Home
+                                1 -> Icons.Filled.Add
+                                2 -> Icons.Filled.Person
+                                else -> Icons.Filled.Home
                             }
-                        }
+                            Icon(
+                                icon, 
+                                contentDescription = title,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color(0xFF08A045),
+                            selectedTextColor = Color(0xFF08A045),
+                            indicatorColor = Color.Transparent,
+                            unselectedIconColor = Color.Gray,
+                            unselectedTextColor = Color.Gray
+                        )
                     )
                 }
             }
