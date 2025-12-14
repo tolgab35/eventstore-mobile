@@ -12,6 +12,7 @@ import com.example.eventstore.ui.screen.LoginScreen
 import com.example.eventstore.ui.screen.MainScreen
 import com.example.eventstore.ui.screen.RegisterScreen
 import com.example.eventstore.ui.screen.SplashScreen
+import com.example.eventstore.ui.screen.ClubDetailScreen
 import com.example.eventstore.ui.viewmodel.AuthViewModel
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
@@ -187,9 +188,25 @@ fun AppNavigation(
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }
                     }
+                }
+            )
+        }
+        
+        // Club Detail Screen (Global route for Admin and Main screens)
+        composable("club_detail/{clubId}") { backStackEntry ->
+            val clubId = backStackEntry.arguments?.getString("clubId") ?: ""
+            ClubDetailScreen(
+                clubId = clubId,
+                onBackPressed = {
+                    navController.popBackStack()
                 },
-                onNavigateToClubDetail = { clubId ->
-                    navController.navigate("club_detail/$clubId")
+                onNavigateToPayment = { itemId, itemType, itemName, price ->
+                    navController.navigate("payment/$itemId/$itemType/$itemName/$price")
+                },
+                onNavigateToSuccess = {
+                    navController.navigate("payment_success") {
+                        popUpTo("club_detail/{clubId}") { inclusive = false }
+                    }
                 }
             )
         }

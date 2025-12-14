@@ -48,7 +48,9 @@ class ClubRepositoryImpl : ClubRepository {
         return try {
             val dto = club.toDto()
             val created = supabase.from(SupabaseModule.Tables.CLUBS)
-                .insert(dto)
+                .insert(dto) {
+                    select()
+                }
                 .decodeSingle<ClubDto>()
             
             Result.success(created.toDomain())
@@ -99,7 +101,7 @@ class ClubRepositoryImpl : ClubRepository {
     )
     
     private fun Club.toDto() = ClubDto(
-        id = id,
+        id = if (id.isBlank()) null else id,
         name = name,
         description = description,
         logoUrl = logoUrl,

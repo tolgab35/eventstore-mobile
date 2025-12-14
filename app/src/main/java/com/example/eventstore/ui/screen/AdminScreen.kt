@@ -22,10 +22,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.lifecycle.viewModelScope
 import com.example.eventstore.domain.model.Club
 import com.example.eventstore.domain.model.UserProfile
@@ -39,7 +41,6 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun AdminScreen(
     onLogout: () -> Unit,
-    onNavigateToClubDetail: (String) -> Unit,
     authViewModel: AuthViewModel = koinViewModel(),
     adminViewModel: AdminViewModel = koinViewModel()
 ) {
@@ -57,6 +58,10 @@ fun AdminScreen(
     LaunchedEffect(message) {
         message?.let {
             snackbarHostState.showSnackbar(it)
+            // Başarılı ekleme sonrası tab değiştir
+            if (it.contains("başarıyla", ignoreCase = true) && selectedTab == 1) {
+                selectedTab = 0
+            }
             adminViewModel.clearMessage()
         }
     }
@@ -96,14 +101,13 @@ fun AdminScreen(
                 when (selectedTab) {
                     0 -> ClubsListTab(
                         clubs = clubs,
-                        onItemClick = onNavigateToClubDetail,
                         onDeleteClick = { adminViewModel.deleteClub(it) }
                     )
                     1 -> AddClubTab(
                         onAddClub = { name, desc, logo ->
                             adminViewModel.addClub(name, desc, logo)
-                            selectedTab = 0 // Listeye dön
-                        }
+                        },
+                        message = message
                     )
                     2 -> UsersListTab(users = users)
                 }
@@ -147,7 +151,6 @@ fun AdminScreen(
 @Composable
 fun ClubsListTab(
     clubs: List<Club>,
-    onItemClick: (String) -> Unit,
     onDeleteClick: (String) -> Unit
 ) {
     LazyColumn(
@@ -156,9 +159,7 @@ fun ClubsListTab(
     ) {
         items(clubs) { club ->
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onItemClick(club.id) },
+                modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
@@ -231,44 +232,109 @@ fun ClubsListTab(
 }
 
 @Composable
-fun AddClubTab(onAddClub: (String, String, String?) -> Unit) {
+fun AddClubTab(
+    onAddClub: (String, String, String?) -> Unit,
+    message: String? = null
+) {
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var logoUrl by remember { mutableStateOf("") }
     
+    val primaryColor = Color(0xFF08A250)
+    
+    // Başarılı ekleme sonrası formu temizle
+    var lastMessage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(message) {
+        if (message != null && message != lastMessage) {
+            lastMessage = message
+            if (message.contains("başarıyla", ignoreCase = true)) {
+                // Başarılı ekleme, formu temizle
+                name = ""
+                description = ""
+                logoUrl = ""
+            }
+        }
+    }
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Yeni Kulüp Ekle", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "Yeni Kulüp Ekle",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF1A1A1A)
+        )
+        Spacer(modifier = Modifier.height(32.dp))
         
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Kulüp Adı") },
-            modifier = Modifier.fillMaxWidth()
+            label = { 
+                Text(
+                    "Kulüp Adı",
+                    color = Color(0xFF6B6B6B)
+                ) 
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = primaryColor,
+                unfocusedBorderColor = Color(0xFFE0E0E0),
+                focusedLabelColor = primaryColor,
+                unfocusedLabelColor = Color(0xFF6B6B6B),
+                cursorColor = primaryColor
+            ),
+            singleLine = true
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(20.dp))
         
         OutlinedTextField(
             value = description,
             onValueChange = { description = it },
-            label = { Text("Açıklama") },
+            label = { 
+                Text(
+                    "Açıklama",
+                    color = Color(0xFF6B6B6B)
+                ) 
+            },
             modifier = Modifier.fillMaxWidth(),
-            minLines = 3
+            minLines = 3,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = primaryColor,
+                unfocusedBorderColor = Color(0xFFE0E0E0),
+                focusedLabelColor = primaryColor,
+                unfocusedLabelColor = Color(0xFF6B6B6B),
+                cursorColor = primaryColor
+            )
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(20.dp))
         
         OutlinedTextField(
             value = logoUrl,
             onValueChange = { logoUrl = it },
-            label = { Text("Logo URL (Opsiyonel)") },
-            modifier = Modifier.fillMaxWidth()
+            label = { 
+                Text(
+                    "Logo URL (Opsiyonel)",
+                    color = Color(0xFF6B6B6B)
+                ) 
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = primaryColor,
+                unfocusedBorderColor = Color(0xFFE0E0E0),
+                focusedLabelColor = primaryColor,
+                unfocusedLabelColor = Color(0xFF6B6B6B),
+                cursorColor = primaryColor
+            ),
+            singleLine = true
         )
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
         
         Button(
             onClick = {
@@ -276,9 +342,20 @@ fun AddClubTab(onAddClub: (String, String, String?) -> Unit) {
                     onAddClub(name, description, logoUrl.takeIf { it.isNotBlank() })
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = primaryColor,
+                contentColor = Color.White
+            )
         ) {
-            Text("Kulübü Oluştur")
+            Text(
+                text = "Kulübü Oluştur",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
