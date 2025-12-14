@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.lifecycle.viewModelScope
 import com.example.eventstore.domain.model.Club
 import com.example.eventstore.domain.model.UserProfile
@@ -109,7 +111,7 @@ fun AdminScreen(
                         },
                         message = message
                     )
-                    2 -> UsersListTab(users = users)
+                    2 -> UsersListTab(users = users, clubs = clubs)
                 }
 
                 if (isLoading) {
@@ -361,25 +363,98 @@ fun AddClubTab(
 }
 
 @Composable
-fun UsersListTab(users: List<UserProfile>) {
+fun UsersListTab(users: List<UserProfile>, clubs: List<Club>) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(users) { user ->
+            // Find club name by managedClubId
+            val managedClubName = user.managedClubId?.let { clubId ->
+                clubs.find { it.id == clubId }?.name
+            }
+            
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                elevation = CardDefaults.cardElevation(2.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = user.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(text = "Rol: ${user.role.name}", style = MaterialTheme.typography.bodyMedium)
-                    if (user.managedClubId != null) {
-                        Text(text = "Yönettiği Kulüp ID: ${user.managedClubId}", style = MaterialTheme.typography.bodySmall)
+                    // User Avatar
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFF08A250),
+                                        Color(0xFF0ACF65)
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = user.fullName.take(1).uppercase(),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                     }
-                    Text(text = "ID: ${user.id}", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    
+                    Spacer(modifier = Modifier.width(16.dp))
+                    
+                    // User Info
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = user.fullName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = Color(0xFF1A1A1A)
+                        )
+                        
+                        Spacer(modifier = Modifier.height(6.dp))
+                        
+                        // Role Badge
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val roleText = when (user.role) {
+                                UserRole.ADMIN -> "Admin"
+                                UserRole.CLUB_ADMIN -> "Kulüp Yöneticisi"
+                                UserRole.STUDENT -> "Öğrenci"
+                            }
+                            Text(
+                                text = roleText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xFF6B6B6B)
+                            )
+                        }
+                        
+                        // Managed Club Info (if applicable)
+                        if (user.managedClubId != null) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (managedClubName != null) {
+                                    "Kulüp: $managedClubName"
+                                } else {
+                                    "Kulüp ID: ${user.managedClubId.take(8)}..."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF6B6B6B)
+                            )
+                        }
+                    }
                 }
             }
         }
