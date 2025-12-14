@@ -78,8 +78,22 @@ fun AdminScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             CenterAlignedTopAppBar(
-                title = { Text("Sistem Yönetimi") },
+                title = { 
+                    Text(
+                        when (selectedTab) {
+                            0 -> "Kulüpler"
+                            1 -> "Kulüp Ekle"
+                            2 -> "Üyeler"
+                            else -> "Sistem Yönetimi"
+                        }
+                    ) 
+                },
+                modifier = Modifier.shadow(4.dp),
                 windowInsets = WindowInsets.statusBars,
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color(0xFFFEFEFE),
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
                 actions = {
                     TextButton(onClick = { 
                         authViewModel.viewModelScope.launch {
@@ -89,11 +103,7 @@ fun AdminScreen(
                     }) {
                         Text("Çıkış", color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color(0xFFFEFEFE),
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                }
             )
             
             Box(
