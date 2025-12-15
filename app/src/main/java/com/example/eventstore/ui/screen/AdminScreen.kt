@@ -1,5 +1,12 @@
 package com.example.eventstore.ui.screen
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.border
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -122,8 +129,8 @@ fun AdminScreen(
                         onDeleteClick = { adminViewModel.deleteClub(it) }
                     )
                     1 -> AddClubTab(
-                        onAddClub = { name, desc, logo ->
-                            adminViewModel.addClub(name, desc, logo)
+                        onAddClub = { name, desc, imageBytes ->
+                            adminViewModel.addClub(name, desc, imageBytes)
                         },
                         message = message
                     )
@@ -270,14 +277,27 @@ fun ClubsListTab(
 
 @Composable
 fun AddClubTab(
-    onAddClub: (String, String, String?) -> Unit,
+    onAddClub: (String, String, ByteArray?) -> Unit,
     message: String? = null
 ) {
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var logoUrl by remember { mutableStateOf("") }
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var imageBytes by remember { mutableStateOf<ByteArray?>(null) }
     
     val primaryColor = Color(0xFF08A250)
+    val context = LocalContext.current
+    
+    val launcher = rememberLauncherForActivityResult(contract = ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        imageUri = uri
+        if (uri != null) {
+            context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                imageBytes = inputStream.readBytes()
+            }
+        } else {
+            imageBytes = null
+        }
+    }
     
     // Başarılı ekleme sonrası formu temizle
     var lastMessage by remember { mutableStateOf<String?>(null) }
@@ -288,7 +308,8 @@ fun AddClubTab(
                 // Başarılı ekleme, formu temizle
                 name = ""
                 description = ""
-                logoUrl = ""
+                imageUri = null
+                imageBytes = null
             }
         }
     }
@@ -305,6 +326,45 @@ fun AddClubTab(
             fontWeight = FontWeight.Bold,
             color = Color(0xFF1A1A1A)
         )
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        // Image Picker
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .border(2.dp, Color(0xFFE0E0E0), RoundedCornerShape(12.dp))
+                .clickable {
+                    launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            if (imageUri != null) {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = "Seçilen Logo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Logo Seç",
+                        modifier = Modifier.size(48.dp),
+                        tint = primaryColor
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Logo Seç (Opsiyonel)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF6B6B6B)
+                    )
+                }
+            }
+        }
+        
         Spacer(modifier = Modifier.height(32.dp))
         
         OutlinedTextField(
@@ -349,34 +409,13 @@ fun AddClubTab(
                 cursorColor = primaryColor
             )
         )
-        Spacer(modifier = Modifier.height(20.dp))
         
-        OutlinedTextField(
-            value = logoUrl,
-            onValueChange = { logoUrl = it },
-            label = { 
-                Text(
-                    "Logo URL (Opsiyonel)",
-                    color = Color(0xFF6B6B6B)
-                ) 
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = primaryColor,
-                unfocusedBorderColor = Color(0xFFE0E0E0),
-                focusedLabelColor = primaryColor,
-                unfocusedLabelColor = Color(0xFF6B6B6B),
-                cursorColor = primaryColor
-            ),
-            singleLine = true
-        )
         Spacer(modifier = Modifier.height(32.dp))
         
         Button(
             onClick = {
                 if (name.isNotBlank()) {
-                    onAddClub(name, description, logoUrl.takeIf { it.isNotBlank() })
+                    onAddClub(name, description, imageBytes)
                 }
             },
             modifier = Modifier

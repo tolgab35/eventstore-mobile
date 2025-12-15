@@ -95,7 +95,7 @@ class ClubRepositoryImpl : ClubRepository {
     private fun ClubDto.toDomain() = Club(
         id = id ?: "",
         name = name,
-        description = description,
+        description = description ?: "",
         logoUrl = logoUrl,
         createdAt = createdAt
     )

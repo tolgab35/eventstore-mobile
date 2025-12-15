@@ -16,7 +16,7 @@ data class ClubDto(
     val name: String,
     
     @SerialName("description")
-    val description: String,
+    val description: String? = null,
     
     @SerialName("logo_url")
     val logoUrl: String? = null,

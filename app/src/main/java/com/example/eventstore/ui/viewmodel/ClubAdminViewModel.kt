@@ -13,6 +13,8 @@ import com.example.eventstore.domain.model.Event
 import com.example.eventstore.domain.repository.EventRepository
 import com.example.eventstore.domain.repository.ClubRepository
 import com.example.eventstore.domain.repository.TicketRepository
+import com.example.eventstore.domain.repository.AnnouncementRepository
+import com.example.eventstore.domain.model.Announcement
 import com.example.eventstore.utils.ImageUploader
 import com.example.eventstore.data.remote.api.SupabaseModule
 import java.util.UUID
@@ -21,7 +23,8 @@ class ClubAdminViewModel(
     private val productRepository: ProductRepository,
     private val eventRepository: EventRepository,
     private val clubRepository: ClubRepository,
-    private val ticketRepository: TicketRepository
+    private val ticketRepository: TicketRepository,
+    private val announcementRepository: AnnouncementRepository
 ) : ViewModel() {
 
     private val _products = MutableStateFlow<List<Product>>(emptyList())
@@ -29,6 +32,9 @@ class ClubAdminViewModel(
 
     private val _events = MutableStateFlow<List<Event>>(emptyList())
     val events: StateFlow<List<Event>> = _events.asStateFlow()
+
+    private val _announcements = MutableStateFlow<List<Announcement>>(emptyList())
+    val announcements: StateFlow<List<Announcement>> = _announcements.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -67,6 +73,21 @@ class ClubAdminViewModel(
                 }
             } catch (e: Exception) {
                 _message.value = "Etkinlikler yüklenirken hata oluştu: ${e.message}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun loadAnnouncements(clubId: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                announcementRepository.getAnnouncementsByClub(clubId).collect {
+                    _announcements.value = it
+                }
+            } catch (e: Exception) {
+                _message.value = "Duyurular yüklenirken hata oluştu: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
@@ -203,6 +224,34 @@ class ClubAdminViewModel(
                 loadEvents(clubId)
             } else {
                 _message.value = "Etkinlik silinirken hata oluştu: ${result.exceptionOrNull()?.message}"
+            }
+            _isLoading.value = false
+        }
+    }
+
+    fun addAnnouncement(clubId: String, title: String, content: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val result = announcementRepository.createAnnouncement(clubId, title, content)
+            if (result.isSuccess) {
+                _message.value = "Duyuru başarıyla eklendi"
+                loadAnnouncements(clubId)
+            } else {
+                _message.value = "Hata: ${result.exceptionOrNull()?.message}"
+            }
+            _isLoading.value = false
+        }
+    }
+
+    fun deleteAnnouncement(clubId: String, announcementId: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val result = announcementRepository.deleteAnnouncement(announcementId)
+            if (result.isSuccess) {
+                _message.value = "Duyuru başarıyla silindi"
+                loadAnnouncements(clubId)
+            } else {
+                _message.value = "Duyuru silinirken hata oluştu: ${result.exceptionOrNull()?.message}"
             }
             _isLoading.value = false
         }

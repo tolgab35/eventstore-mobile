@@ -61,6 +61,7 @@ object SupabaseModule {
         const val TICKETS = "tickets"
         const val ORDERS = "orders"
         const val ORDER_ITEMS = "order_items"
+        const val ANNOUNCEMENTS = "announcements"
     }
     
     /**

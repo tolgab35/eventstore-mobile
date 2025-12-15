@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -76,6 +77,10 @@ fun MainScreen(
                         navController.navigate("club_detail/$clubId")
                     }
                 )
+            }
+            
+            composable(BottomNavItem.Announcements.route) {
+                com.example.eventstore.ui.screen.AnnouncementsScreen()
             }
             
             composable(BottomNavItem.Tickets.route) {
@@ -204,6 +209,7 @@ fun MainScreen(
 fun BottomNavigationBar(navController: NavHostController) {
     val items = listOf(
         BottomNavItem.Home,
+        BottomNavItem.Announcements,
         BottomNavItem.Tickets,
         BottomNavItem.Profile
     )
@@ -274,6 +280,7 @@ sealed class BottomNavItem(
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 ) {
     data object Home : BottomNavItem("home", "Kulüpler", Icons.Default.Groups)
+    data object Announcements : BottomNavItem("announcements", "Duyurular", Icons.Default.Notifications)
     data object Tickets : BottomNavItem("my_tickets", "Siparişler", Icons.Default.Receipt)
     data object Profile : BottomNavItem("profile", "Profil", Icons.Default.Person)
 }

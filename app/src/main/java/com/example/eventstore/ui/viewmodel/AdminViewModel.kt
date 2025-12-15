@@ -56,14 +56,35 @@ class AdminViewModel(
         }
     }
 
-    fun addClub(name: String, description: String, logoUrl: String?) {
+    fun addClub(name: String, description: String, imageBytes: ByteArray?) {
         viewModelScope.launch {
             _isLoading.value = true
+            
+            var finalLogoUrl: String? = null
+            
+            if (imageBytes != null) {
+                // Upload image
+                val fileName = "club_${System.currentTimeMillis()}.jpg"
+                val uploadResult = com.example.eventstore.utils.ImageUploader.uploadImage(
+                    bucketName = com.example.eventstore.data.remote.api.SupabaseModule.Buckets.CLUB_LOGOS,
+                    data = imageBytes,
+                    fileName = fileName
+                )
+                
+                if (uploadResult.isSuccess) {
+                    finalLogoUrl = uploadResult.getOrNull()
+                } else {
+                    _message.value = "Logo yüklenemedi: ${uploadResult.exceptionOrNull()?.message}"
+                    _isLoading.value = false
+                    return@launch
+                }
+            }
+            
             val newClub = Club(
                 id = "", // Supabase will generate
                 name = name,
                 description = description,
-                logoUrl = logoUrl
+                logoUrl = finalLogoUrl
             )
             val result = clubRepository.createClub(newClub)
             if (result.isSuccess) {

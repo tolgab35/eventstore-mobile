@@ -13,7 +13,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +38,7 @@ import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
 import com.example.eventstore.domain.model.Product
 import com.example.eventstore.domain.model.Event
+import com.example.eventstore.domain.model.Announcement
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.lifecycle.viewModelScope
 import com.example.eventstore.ui.viewmodel.AuthViewModel
@@ -147,6 +150,14 @@ fun ClubAdminScreen(
                     )
                 }
             }
+            composable(ClubAdminNavItem.Announcements.route) {
+                if (clubId != null) {
+                    ClubAdminAnnouncementsScreen(
+                        clubId = clubId,
+                        clubAdminViewModel = clubAdminViewModel
+                    )
+                }
+            }
             composable(ClubAdminNavItem.Profile.route) {
                 ProfileScreen(
                     authViewModel = authViewModel,
@@ -166,6 +177,7 @@ fun ClubAdminBottomNavigationBar(navController: NavHostController) {
     val items = listOf(
         ClubAdminNavItem.Products,
         ClubAdminNavItem.Events,
+        ClubAdminNavItem.Announcements,
         ClubAdminNavItem.QRScan,
         ClubAdminNavItem.Profile
     )
@@ -227,6 +239,7 @@ sealed class ClubAdminNavItem(
 ) {
     data object Products : ClubAdminNavItem("club_admin_products", "Ürünler", Icons.Default.ShoppingCart)
     data object Events : ClubAdminNavItem("club_admin_events", "Etkinlikler", Icons.Default.DateRange)
+    data object Announcements : ClubAdminNavItem("club_admin_announcements", "Duyurular", Icons.Default.Notifications)
     data object QRScan : ClubAdminNavItem("club_admin_qr", "QR Okut", Icons.Default.QrCodeScanner)
     data object Profile : ClubAdminNavItem("club_admin_profile", "Profil", Icons.Default.Person)
 }
@@ -1167,6 +1180,268 @@ fun DeleteConfirmationDialog(
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ClubAdminAnnouncementsScreen(
+    clubId: String,
+    clubAdminViewModel: ClubAdminViewModel
+) {
+    val announcements by clubAdminViewModel.announcements.collectAsState()
+    val adminMessage by clubAdminViewModel.message.collectAsState()
+    val isLoading by clubAdminViewModel.isLoading.collectAsState()
+    
+    var showAddDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var deleteAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var deleteConfirmationMessage by remember { mutableStateOf("") }
+    
+    val snackbarHostState = remember { SnackbarHostState() }
+    
+    LaunchedEffect(clubId) {
+        clubAdminViewModel.loadAnnouncements(clubId)
+    }
+
+    LaunchedEffect(adminMessage) {
+        adminMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            clubAdminViewModel.clearMessage()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            CenterAlignedTopAppBar(
+                title = { Text("Duyurular") },
+                modifier = Modifier.shadow(4.dp),
+                windowInsets = WindowInsets.statusBars,
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color(0xFFFEFEFE),
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+            
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+            ) {
+                 if (announcements.isEmpty()) {
+                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                         Text("Henüz duyuru eklenmemiş.")
+                     }
+                 } else {
+                     LazyColumn(
+                         contentPadding = PaddingValues(16.dp),
+                         verticalArrangement = Arrangement.spacedBy(16.dp)
+                     ) {
+                         items(announcements) { announcement ->
+                             AdminAnnouncementCard(
+                                 announcement = announcement, 
+                                 onDelete = {
+                                     deleteAction = { clubAdminViewModel.deleteAnnouncement(clubId, announcement.id) }
+                                     deleteConfirmationMessage = "Bu duyuruyu silmek istediğinize emin misiniz?"
+                                     showDeleteDialog = true
+                                 }
+                             )
+                         }
+                     }
+                 }
+                
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color(0xFF08A250)
+                    )
+                }
+            }
+        }
+        
+        FloatingActionButton(
+            onClick = { showAddDialog = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
+            containerColor = Color(0xFF08A250),
+            contentColor = Color.White
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = "Duyuru Ekle")
+        }
+        
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+
+    if (showDeleteDialog) {
+        DeleteConfirmationDialog(
+            title = "Silme Onayı",
+            message = deleteConfirmationMessage,
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = {
+                deleteAction?.invoke()
+                showDeleteDialog = false
+            }
+        )
+    }
+
+    if (showAddDialog) {
+        AddAnnouncementDialog(
+            onDismiss = { showAddDialog = false },
+            onAdd = { title, content ->
+                clubAdminViewModel.addAnnouncement(clubId, title, content)
+                showAddDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+fun AdminAnnouncementCard(announcement: Announcement, onDelete: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = announcement.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = announcement.createdAt?.take(10) ?: "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    )
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = "Sil",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Text(
+                text = announcement.content,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+@Composable
+fun AddAnnouncementDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, String) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var content by remember { mutableStateOf("") }
+    var showError by remember { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Yeni Duyuru Ekle",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Başlık") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                         focusedBorderColor = Color(0xFF08A250),
+                         focusedLabelColor = Color(0xFF08A250)
+                    )
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    label = { Text("Duyuru Metni") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    colors = OutlinedTextFieldDefaults.colors(
+                         focusedBorderColor = Color(0xFF08A250),
+                         focusedLabelColor = Color(0xFF08A250)
+                    )
+                )
+                
+                if (showError) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Lütfen tüm alanları doldurunuz.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("İptal", color = Color.Gray)
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            if (title.isNotBlank() && content.isNotBlank()) {
+                                onAdd(title, content)
+                            } else {
+                                showError = true
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF08A250),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Ekle")
                     }
                 }
             }
