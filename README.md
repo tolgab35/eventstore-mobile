@@ -2,7 +2,7 @@
 
 EventStore, üniversite kulüpleri için etkinlik ve bilet yönetim sistemi sağlayan modern bir Android uygulamasıdır.
 
-![EventStore Screenshot](screenshot/screenshot.jpg)
+![EventStore Screenshot](screenshot/screenshot.png)
 
 ## 📱 Özellikler
 
