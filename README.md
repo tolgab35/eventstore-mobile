@@ -11,6 +11,7 @@ EventStore, üniversite kulüpleri için etkinlik ve bilet yönetim sistemi sağ
 - **Etkinlik Keşfi**: Tüm kulüplerin etkinliklerini görüntüleme ve arama
 - **Bilet Satın Alma**: Etkinlikler için bilet satın alma ve ödeme
 - **Ürün Satın Alma**: Etkinliklerde satılan ürünleri satın alma
+- **Duyurular**: Kulüplerin paylaştığı genel duyuruları ve önemli bilgilendirmeleri görüntüleme
 - **Biletlerim**: Satın alınan biletleri görüntüleme ve QR kod ile erişim
 - **Profil Yönetimi**: Kullanıcı profil bilgilerini görüntüleme ve düzenleme
 - **QR Kod Okuma**: Kamera ile QR kod okuma özelliği
