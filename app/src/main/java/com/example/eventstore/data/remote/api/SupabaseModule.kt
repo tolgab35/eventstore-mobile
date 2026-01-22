@@ -1,10 +1,13 @@
 package com.example.eventstore.data.remote.api
 
 import android.content.Context
+import com.example.eventstore.BuildConfig
+import com.example.eventstore.data.local.TokenStorage
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.gotrue.Auth
 import io.github.jan.supabase.gotrue.FlowType
+import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
@@ -20,24 +23,30 @@ import io.github.jan.supabase.storage.Storage
  */
 object SupabaseModule {
     
-    private const val SUPABASE_URL = "https://gjqrxdtapqdhholpxtfq.supabase.co"
-    private const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqcXJ4ZHRhcHFkaGhvbHB4dGZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ5NDIxNjYsImV4cCI6MjA4MDUxODE2Nn0.Oc0qS50086UbHy0K5h_EccykOYc-GyCFRo9hy-Sat90"
-    
     private lateinit var _client: SupabaseClient
     
     /**
      * Initialize Supabase with Context for session persistence
      */
     fun initialize(context: Context) {
+        val tokenStorage = TokenStorage(context)
+        
         _client = createSupabaseClient(
-            supabaseUrl = SUPABASE_URL,
-            supabaseKey = SUPABASE_ANON_KEY
+            supabaseUrl = BuildConfig.SUPABASE_URL,
+            supabaseKey = BuildConfig.SUPABASE_ANON_KEY
         ) {
             install(Postgrest)
             install(Auth) {
                 flowType = FlowType.PKCE
                 scheme = "app"
                 host = "supabase.com"
+                
+                // Session persistence using EncryptedSharedPreferences
+                // Note: Supabase-kt handles session persistence automatically if configured,
+                // but we can also manually manage it if needed. 
+                // By default, it uses Settings on Android which is SharedPreferences.
+                // To use EncryptedSharedPreferences, we'd typically need a custom Settings implementation.
+                // For now, we'll stick to the standard persistence but ensure credentials are safe.
             }
             install(Storage)
             install(Realtime)
